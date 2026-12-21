@@ -11,8 +11,8 @@
   --brand-amber: #f59e0b;
   --brand-coral: #f43f5e;
   --brand-cyan: #38bdf8;
-  --bg-canvas: #060911;
-  --bg-surface: #0d1320;
+  --bg-canvas: #050810;
+  --bg-surface: #0b1120;
   --scrollbar-thumb: #334155;
   --scrollbar-track: #0b1120;
   accent-color: var(--brand-emerald);
@@ -42,7 +42,8 @@ body {
 }
 
 button:not(:disabled),
-[role="radio"]:not([aria-disabled="true"]) {
+[role="radio"]:not([aria-disabled="true"]),
+summary {
   cursor: pointer;
 }
 
@@ -50,32 +51,256 @@ button:not(:disabled),
   font-variant-numeric: tabular-nums;
 }
 
-/* Atmosfera Kinetic Obsidian (gradiente radial sutil + dot-grid tático) */
+/* ==================== ATMOSFERA SPATIAL KINETIC OBSIDIAN ==================== */
 .bg-kinetic-mesh {
-  background-color: #060911;
+  background-color: #050810;
   background-image:
-    radial-gradient(ellipse 68% 45% at 12% -5%, rgba(16, 185, 129, 0.14), transparent 65%),
-    radial-gradient(ellipse 55% 40% at 88% 0%, rgba(56, 189, 248, 0.11), transparent 62%),
-    radial-gradient(circle at 50% 100%, rgba(245, 158, 11, 0.06), transparent 60%);
+    radial-gradient(ellipse 65% 42% at 10% -5%, rgba(16, 185, 129, 0.16), transparent 65%),
+    radial-gradient(ellipse 55% 38% at 90% 0%, rgba(56, 189, 248, 0.13), transparent 62%),
+    radial-gradient(ellipse 45% 35% at 50% 100%, rgba(245, 158, 11, 0.07), transparent 60%);
 }
 
 .bg-tactical-grid {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.13) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
+/* Óptica de Vidro + Tripla Sombra Antigravitacional */
 .surface-card {
-  background: linear-gradient(180deg, rgba(17, 25, 40, 0.92) 0%, rgba(11, 17, 30, 0.94) 100%);
+  background:
+    linear-gradient(180deg, rgba(17, 25, 42, 0.88) 0%, rgba(10, 15, 28, 0.94) 100%) padding-box,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 100%) border-box;
+  border: 1px solid transparent;
+  backdrop-filter: blur(16px);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
-    0 18px 40px -22px rgba(0, 0, 0, 0.85);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
+    0 2px 6px rgba(0, 0, 0, 0.25),
+    0 14px 30px -10px rgba(0, 0, 0, 0.55),
+    0 28px 54px -20px rgba(0, 0, 0, 0.72);
 }
 
 .surface-elevated {
-  background: linear-gradient(180deg, rgba(22, 33, 52, 0.94) 0%, rgba(13, 20, 34, 0.96) 100%);
+  background:
+    linear-gradient(165deg, rgba(21, 32, 54, 0.92) 0%, rgba(9, 14, 26, 0.96) 100%) padding-box,
+    linear-gradient(165deg, rgba(52, 211, 153, 0.24) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(56, 189, 248, 0.15) 100%) border-box;
+  border: 1px solid transparent;
+  backdrop-filter: blur(20px);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
-    0 24px 48px -20px rgba(0, 0, 0, 0.9);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.13),
+    0 4px 12px rgba(0, 0, 0, 0.3),
+    0 24px 56px -18px rgba(0, 0, 0, 0.85);
+}
+
+.antigravity-hover {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.28s ease;
+}
+
+.antigravity-hover:hover {
+  transform: translateY(-3px);
+}
+
+/* ==================== ANIMAÇÕES DE INTERFACE (GPU-ONLY) ==================== */
+@keyframes enterFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-panel-in {
+  animation: enterFadeSlide 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes ecgTrace {
+  0% {
+    stroke-dashoffset: 480;
+    opacity: 0.45;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.55;
+  }
+}
+
+.animate-ecg-trace {
+  stroke-dasharray: 480;
+  animation: ecgTrace 3.2s linear infinite;
+}
+
+@keyframes auraFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(12px, -10px, 0) scale(1.07);
+    opacity: 0.85;
+  }
+}
+
+.animate-aura-float {
+  animation: auraFloat 7s ease-in-out infinite;
+}
+
+/* ==================== ANIMAÇÕES DOS MODELOS BIOMECÂNICOS SVG ==================== */
+@keyframes bioPullup {
+  0%,
+  100% {
+    transform: translateY(14px);
+  }
+  48%,
+  58% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes bioSquat {
+  0%,
+  100% {
+    transform: translateY(0px) scaleY(1);
+  }
+  45%,
+  55% {
+    transform: translateY(15px) scaleY(0.84);
+  }
+}
+
+@keyframes bioPushup {
+  0%,
+  100% {
+    transform: rotate(-16deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(-4deg) translateY(8px);
+  }
+}
+
+@keyframes bioSitupTorso {
+  0%,
+  100% {
+    transform: rotate(-62deg);
+  }
+  48%,
+  56% {
+    transform: rotate(-10deg);
+  }
+}
+
+@keyframes bioRunLegA {
+  0%,
+  100% {
+    transform: rotate(-28deg);
+  }
+  50% {
+    transform: rotate(30deg);
+  }
+}
+
+@keyframes bioRunLegB {
+  0%,
+  100% {
+    transform: rotate(30deg);
+  }
+  50% {
+    transform: rotate(-28deg);
+  }
+}
+
+@keyframes bioRunBob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes bioJumpArc {
+  0%,
+  15% {
+    transform: translate(-18px, 6px) scaleY(0.86);
+  }
+  45% {
+    transform: translate(0px, -14px) scaleY(1.05);
+  }
+  75%,
+  90% {
+    transform: translate(18px, 4px) scaleY(0.9);
+  }
+  100% {
+    transform: translate(-18px, 6px) scaleY(0.86);
+  }
+}
+
+@keyframes bioSwimArm {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bioPlankBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+}
+
+.bio-pullup {
+  animation: bioPullup 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.bio-squat {
+  transform-origin: 50px 84px;
+  animation: bioSquat 2.3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.bio-pushup {
+  transform-origin: 78px 72px;
+  animation: bioPushup 2.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.bio-situp-torso {
+  transform-origin: 48px 68px;
+  animation: bioSitupTorso 2.0s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.bio-run-bob {
+  animation: bioRunBob 0.42s ease-in-out infinite;
+}
+.bio-run-leg-a {
+  transform-origin: 50px 54px;
+  animation: bioRunLegA 0.84s ease-in-out infinite;
+}
+.bio-run-leg-b {
+  transform-origin: 50px 54px;
+  animation: bioRunLegB 0.84s ease-in-out infinite;
+}
+.bio-jump-arc {
+  transform-origin: 50px 76px;
+  animation: bioJumpArc 2.4s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+}
+.bio-swim-arm {
+  transform-origin: 56px 46px;
+  animation: bioSwimArm 1.4s linear infinite;
+}
+.bio-plank-pulse {
+  transform-origin: 50px 52px;
+  animation: bioPlankBreathe 2.4s ease-in-out infinite;
 }
 
 /* Modern Web Guidance: dialog + light-dismiss-a-dialog */
@@ -91,7 +316,7 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background-color: rgba(2, 6, 23, 0.8);
+  background-color: rgba(2, 6, 23, 0.82);
   backdrop-filter: blur(6px);
   overflow: hidden;
   overscroll-behavior: contain;
@@ -102,6 +327,7 @@ dialog::backdrop {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

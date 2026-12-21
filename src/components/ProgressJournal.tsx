@@ -57,7 +57,7 @@ export function ProgressJournal({
   };
 
   // Monta pontos cronológicos (mais antigo → mais recente) para o gráfico SVG
-  const chronological = [...logs].reverse();
+  const chronological = logs.toReversed();
   const selectedTest = activeTests.find((t) => t.key === chartMetric);
   const chartPoints = chronological
     .map((entry) => {

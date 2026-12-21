@@ -12,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { CooperPaceGuide } from '@/domain/types';
+import { ExerciseModelSvg, type ExerciseAnimKind } from './ExerciseModelSvg';
 
 type TimerMode = 'cooper' | 'isometria' | 'hiit' | 'descanso';
 
@@ -245,65 +246,131 @@ export function TacticalTimer({
         ))}
       </div>
 
-      {/* VISOR GIGANTE */}
-      <div className="mt-5 rounded-3xl border border-slate-800 bg-slate-950/90 p-6 text-center">
-        <div className={`font-mono text-6xl font-extrabold tracking-tight tabular-nums sm:text-7xl ${accentText}`}>
-          {displayClock}
-        </div>
-        <p className="mt-2 text-xs font-semibold text-slate-300">{statusText}</p>
+      {/* VISOR CRONOGRÁFICO SVG ESTILO GARMIN / APPLE WATCH ULTRA */}
+      {(() => {
+        const ringSize = 244;
+        const strokeW = 10;
+        const r = (ringSize - strokeW) / 2 - 10;
+        const circ = 2 * Math.PI * r;
+        const dashOffset = circ * (1 - Math.min(100, progressPct) / 100);
+        const arcColor =
+          mode === 'hiit' && hiitPhase === 'work'
+            ? '#fb7185'
+            : mode === 'cooper'
+              ? '#fbbf24'
+              : '#34d399';
+        const animForMode: ExerciseAnimKind =
+          mode === 'cooper' ? 'run' : mode === 'isometria' ? 'pullup' : mode === 'hiit' ? 'run' : 'plank';
 
-        <div className="mx-auto mt-4 h-2.5 max-w-md overflow-hidden rounded-full bg-slate-800">
-          <div
-            style={{ width: `${Math.min(100, progressPct)}%` }}
-            className={`h-full rounded-full transition-all duration-300 ${
-              mode === 'hiit' && hiitPhase === 'work'
-                ? 'bg-gradient-to-r from-rose-500 to-amber-400'
-                : 'bg-gradient-to-r from-emerald-400 to-sky-400'
-            }`}
-          />
-        </div>
+        return (
+          <div className="mt-5 flex flex-col items-center rounded-3xl border border-slate-800/90 bg-slate-950/90 p-6 text-center">
+            <div className="flex flex-col items-center gap-6 md:flex-row md:gap-10">
+              <div className="relative inline-flex items-center justify-center" style={{ width: ringSize, height: ringSize }}>
+                <svg width={ringSize} height={ringSize} viewBox={`0 0 ${ringSize} ${ringSize}`}>
+                  {/* 60 ticks cronográficos ao redor */}
+                  {Array.from({ length: 60 }).map((_, i) => {
+                    const angle = (i * 6 * Math.PI) / 180;
+                    const isMajor = i % 5 === 0;
+                    const r1 = ringSize / 2 - (isMajor ? 9 : 5);
+                    const r2 = ringSize / 2 - 1;
+                    return (
+                      <line
+                        key={i}
+                        x1={ringSize / 2 + Math.cos(angle) * r1}
+                        y1={ringSize / 2 + Math.sin(angle) * r1}
+                        x2={ringSize / 2 + Math.cos(angle) * r2}
+                        y2={ringSize / 2 + Math.sin(angle) * r2}
+                        stroke={isMajor ? 'rgba(148,163,184,0.45)' : 'rgba(148,163,184,0.16)'}
+                        strokeWidth={isMajor ? 1.8 : 1}
+                      />
+                    );
+                  })}
 
-        {/* CONTROLES PRINCIPAIS */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              if (!running) playBeep(740, 120, soundOn);
-              setRunning((r) => !r);
-            }}
-            className={`inline-flex items-center gap-2 rounded-2xl px-7 py-3 text-sm font-extrabold shadow-lg transition active:scale-[0.98] ${
-              running
-                ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-                : 'bg-emerald-400 text-slate-950 shadow-emerald-500/20 hover:bg-emerald-300'
-            }`}
-          >
-            {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            {running ? 'Pausar' : elapsedSec > 0 ? 'Retomar' : 'Iniciar'}
-          </button>
+                  <g transform={`rotate(-90 ${ringSize / 2} ${ringSize / 2})`}>
+                    <circle
+                      cx={ringSize / 2}
+                      cy={ringSize / 2}
+                      r={r}
+                      fill="none"
+                      stroke="rgba(148,163,184,0.12)"
+                      strokeWidth={strokeW}
+                    />
+                    <circle
+                      cx={ringSize / 2}
+                      cy={ringSize / 2}
+                      r={r}
+                      fill="none"
+                      stroke={arcColor}
+                      strokeWidth={strokeW}
+                      strokeLinecap="round"
+                      strokeDasharray={circ}
+                      strokeDashoffset={dashOffset}
+                      style={{ filter: `drop-shadow(0 0 8px ${arcColor}66)` }}
+                      className="transition-all duration-300"
+                    />
+                  </g>
+                </svg>
 
-          {mode === 'cooper' ? (
-            <button
-              type="button"
-              disabled={!running}
-              onClick={() => {
-                setLaps((l) => l + 1);
-                playBeep(880, 90, soundOn);
-              }}
-              className="inline-flex items-center gap-2 rounded-2xl border border-sky-400/40 bg-sky-500/15 px-5 py-3 text-xs font-extrabold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-40"
-            >
-              <Flag className="h-4 w-4" /> Marcar Volta 400m ({laps})
-            </button>
-          ) : null}
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                    {running ? '● EM EXECUÇÃO' : 'PRONTO'}
+                  </span>
+                  <div className={`mt-1 font-mono text-5xl font-extrabold tracking-tight tabular-nums ${accentText}`}>
+                    {displayClock}
+                  </div>
+                  <span className="mt-1 font-mono text-[11px] tabular-nums text-slate-400">{progressPct}%</span>
+                </div>
+              </div>
 
-          <button
-            type="button"
-            onClick={resetTimer}
-            className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-xs font-bold text-slate-300 transition hover:bg-slate-800 hover:text-white"
-          >
-            <RotateCcw className="h-4 w-4" /> Zerar
-          </button>
-        </div>
-      </div>
+              <div className="flex flex-col items-center gap-3 md:items-start md:text-left">
+                <ExerciseModelSvg kind={animForMode} size={108} showCaption />
+                <p className="max-w-xs text-xs font-semibold leading-relaxed text-slate-200">{statusText}</p>
+              </div>
+            </div>
+
+            {/* CONTROLES PRINCIPAIS */}
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!running) playBeep(740, 120, soundOn);
+                  setRunning((r) => !r);
+                }}
+                className={`inline-flex items-center gap-2 rounded-2xl px-7 py-3 text-sm font-extrabold shadow-lg transition active:scale-[0.98] ${
+                  running
+                    ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                    : 'bg-emerald-400 text-slate-950 shadow-emerald-500/20 hover:bg-emerald-300'
+                }`}
+              >
+                {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                {running ? 'Pausar' : elapsedSec > 0 ? 'Retomar' : 'Iniciar'}
+              </button>
+
+              {mode === 'cooper' ? (
+                <button
+                  type="button"
+                  disabled={!running}
+                  onClick={() => {
+                    setLaps((l) => l + 1);
+                    playBeep(880, 90, soundOn);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-2xl border border-sky-400/40 bg-sky-500/15 px-5 py-3 text-xs font-extrabold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-40"
+                >
+                  <Flag className="h-4 w-4" /> Marcar Volta 400m ({laps})
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={resetTimer}
+                className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-xs font-bold text-slate-300 transition hover:bg-slate-800 hover:text-white"
+              >
+                <RotateCcw className="h-4 w-4" /> Zerar
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* PRESETS CONTEXTUAIS DO MODO */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-slate-950/60 p-4 text-xs">

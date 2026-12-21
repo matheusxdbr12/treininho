@@ -30,6 +30,8 @@ import type {
   TrainingLocation,
   UserProfile,
 } from '@/domain/types';
+import { ExerciseModelSvg } from './ExerciseModelSvg';
+import { SpotlightCard } from './SpotlightCard';
 import { MacroDonut } from './TelemetryCharts';
 
 interface ProfileWizardProps {
@@ -189,7 +191,7 @@ export function ProfileWizard({ initialProfile, onComplete, onCancel }: ProfileW
       {/* LAYOUT 2 COLUNAS: FORMULÁRIO + TELEMETRIA AO VIVO */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_310px]">
         {/* CARD PRINCIPAL DA ETAPA */}
-        <div className="surface-elevated rounded-3xl border border-slate-800/90 p-6 sm:p-8">
+        <div key={`wizard-step-${step}`} className="animate-panel-in surface-elevated rounded-3xl p-6 sm:p-8">
           {/* ================= ETAPA 1: PERFIL & PAR-Q ================= */}
           {step === 1 ? (
             <div className="space-y-6">
@@ -856,14 +858,25 @@ export function ProfileWizard({ initialProfile, onComplete, onCancel }: ProfileW
           </div>
         </div>
 
-        {/* SIDEBAR AO VIVO: TELEMETRIA INSTANTÂNEA */}
-        <aside className="surface-card sticky top-24 space-y-4 rounded-3xl border border-slate-800/90 p-5">
+        {/* SIDEBAR AO VIVO: TELEMETRIA INSTANTÂNEA + MODELO BIOMECÂNICO */}
+        <SpotlightCard hoverFloat className="sticky top-24 space-y-4 p-5">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-400">
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
               Telemetria ao Vivo
             </span>
-            <Activity className="h-4 w-4 text-slate-500" />
+            <ExerciseModelSvg
+              kind={
+                draft.mode === 'taf'
+                  ? 'pullup'
+                  : draft.healthGoal === 'vo2_max'
+                    ? 'run'
+                    : draft.healthGoal === 'forca'
+                      ? 'squat'
+                      : 'pushup'
+              }
+              size={54}
+            />
           </div>
 
           <div className="flex items-center gap-4">
@@ -948,7 +961,7 @@ export function ProfileWizard({ initialProfile, onComplete, onCancel }: ProfileW
           >
             Gerar Agora com Estes Dados
           </button>
-        </aside>
+        </SpotlightCard>
       </div>
     </section>
   );

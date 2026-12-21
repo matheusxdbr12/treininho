@@ -37,7 +37,10 @@ import { buildTreininhoWorkbookBytes } from '@/export/xlsx-writer';
 import type { LocalChecklistsState, ProgressLogEntry } from '@/lib/storage';
 import { PrintableDossier } from './PrintableDossier';
 import { ProgressJournal } from './ProgressJournal';
+import { SpotlightCard } from './SpotlightCard';
 import { TacticalTimer } from './TacticalTimer';
+import { ExerciseModelSvg, inferExerciseAnimation } from './ExerciseModelSvg';
+import { HeroPulseBackdrop } from './HeroPulseBackdrop';
 import { HeartZoneSpectrum, MacroDonut, ReadinessRing, TafRadarChart } from './TelemetryCharts';
 import { WhatIfSimulator } from './WhatIfSimulator';
 
@@ -128,6 +131,7 @@ export function PlanDashboard({
   const [selectedWorkoutIdx, setSelectedWorkoutIdx] = useState<number | 'all'>('all');
   const [menuVariant, setMenuVariant] = useState<'A' | 'B'>('A');
   const [copiedShop, setCopiedShop] = useState(false);
+  const [swappedNotice, setSwappedNotice] = useState<string | null>(null);
   const [showDossierPreview, setShowDossierPreview] = useState(false);
   const [quickRest, setQuickRest] = useState<{ seconds: number; exerciseName: string; triggerId: number } | null>(
     null
@@ -325,14 +329,13 @@ export function PlanDashboard({
 
         {/* ================= CONTEÚDO PRINCIPAL ================= */}
         <div className="min-w-0 space-y-6">
-          {/* HERO COMPACTO / CINEMATOGRÁFICO */}
-          <section className="surface-elevated bg-tactical-grid relative overflow-hidden rounded-3xl border border-slate-800/90 p-5 sm:p-7">
-            <div
-              aria-hidden="true"
-              className={`pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full blur-3xl ${
-                profile.mode === 'taf' ? 'bg-amber-500/15' : 'bg-emerald-500/15'
-              }`}
-            />
+          {/* HERO COMPACTO / CINEMATOGRÁFICO COM PULSO ECG + MODELO ANIMADO */}
+          <SpotlightCard
+            elevated
+            glowColor={profile.mode === 'taf' ? 'rgba(251, 191, 36, 0.16)' : 'rgba(16, 185, 129, 0.16)'}
+            className="bg-tactical-grid p-5 sm:p-7"
+          >
+            <HeroPulseBackdrop mode={profile.mode} />
 
             <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
               <div className="space-y-2.5">
@@ -400,14 +403,27 @@ export function PlanDashboard({
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center justify-center rounded-2xl border border-slate-800/90 bg-slate-950/75 p-3.5">
+              <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-white/10 bg-slate-950/75 p-3.5 backdrop-blur-md">
+                <ExerciseModelSvg
+                  kind={
+                    profile.mode === 'taf'
+                      ? 'pullup'
+                      : profile.healthGoal === 'vo2_max'
+                        ? 'run'
+                        : profile.healthGoal === 'forca'
+                          ? 'squat'
+                          : 'pushup'
+                  }
+                  size={96}
+                  showCaption
+                />
                 {tafAssessment ? (
                   <ReadinessRing
                     pct={tafAssessment.overallReadinessPct}
                     label={`${tafAssessment.overallReadinessPct}%`}
                     sublabel={`Prontidão ${tafAssessment.exam.shortName}`}
                     status={tafAssessment.overallStatus}
-                    size={116}
+                    size={114}
                   />
                 ) : (
                   <ReadinessRing
@@ -415,7 +431,7 @@ export function PlanDashboard({
                     label={`${profile.daysPerWeek}x`}
                     sublabel="Ritmo Semanal"
                     status="saude"
-                    size={116}
+                    size={114}
                   />
                 )}
               </div>
@@ -430,7 +446,7 @@ export function PlanDashboard({
                 </div>
               </div>
             ) : null}
-          </section>
+          </SpotlightCard>
 
           {/* PRÉVIA A4 */}
           {showDossierPreview ? (
@@ -451,10 +467,10 @@ export function PlanDashboard({
 
           {/* ================= ABA 1: VISÃO TÁTICA ================= */}
           {tab === 'visao' ? (
-            <div className="space-y-6">
-              {/* BENTO KPIs */}
+            <div key="tab-visao" className="animate-panel-in space-y-6">
+              {/* BENTO KPIs COM SPOTLIGHT DINÂMICO */}
               <section className="grid gap-4 xl:grid-cols-3">
-                <div className="surface-card rounded-2xl border border-slate-800/90 p-5">
+                <SpotlightCard hoverFloat glowColor="rgba(16, 185, 129, 0.16)" className="p-5">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       Energia, Macros &amp; Fibras
@@ -487,9 +503,9 @@ export function PlanDashboard({
                       </div>
                     </div>
                   </div>
-                </div>
+                </SpotlightCard>
 
-                <div className="surface-card flex flex-col justify-between rounded-2xl border border-slate-800/90 p-5">
+                <SpotlightCard hoverFloat glowColor="rgba(56, 189, 248, 0.16)" className="flex flex-col justify-between p-5">
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -523,9 +539,9 @@ export function PlanDashboard({
                   <div className="mt-3">
                     <HeartZoneSpectrum zones={physiology.hrZones} />
                   </div>
-                </div>
+                </SpotlightCard>
 
-                <div className="surface-card flex flex-col justify-between rounded-2xl border border-slate-800/90 p-5">
+                <SpotlightCard hoverFloat glowColor="rgba(244, 63, 94, 0.14)" className="flex flex-col justify-between p-5">
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -557,7 +573,7 @@ export function PlanDashboard({
                       <span className="text-xs text-slate-400">Cardápio amplo sem restrições</span>
                     )}
                   </div>
-                </div>
+                </SpotlightCard>
               </section>
 
               {/* RADAR POLIGONAL + SEMÁFORO TAF */}
@@ -682,7 +698,7 @@ export function PlanDashboard({
 
           {/* ================= ABA 2: TREINO ESTRUTURADO ================= */}
           {tab === 'treino' ? (
-            <div className="space-y-6">
+            <div key="tab-treino" className="animate-panel-in space-y-6">
               <section className="surface-card rounded-3xl border border-slate-800/90 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -812,6 +828,7 @@ export function PlanDashboard({
                           const done = !!checklists.exercises[checkKey];
                           const blk = BLOCK_STYLE[ex.block];
                           const restSec = parseRestSeconds(ex.rest);
+                          const animKind = inferExerciseAnimation(ex.name, ex.focusTag);
 
                           return (
                             <div
@@ -822,8 +839,10 @@ export function PlanDashboard({
                                   : 'border-slate-800/90 bg-slate-950/75 hover:border-slate-700'
                               }`}
                             >
-                              <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div className="flex items-start gap-3">
+                              <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                                {/* Modelo Biomecânico Animado SVG */}
+                                <div className="flex shrink-0 items-center gap-3 sm:flex-col">
+                                  <ExerciseModelSvg kind={animKind} size={76} />
                                   <button
                                     type="button"
                                     aria-label={`Marcar ${ex.name} como concluído`}
@@ -833,80 +852,89 @@ export function PlanDashboard({
                                         exercises: { ...prev.exercises, [checkKey]: !prev.exercises[checkKey] },
                                       }))
                                     }
-                                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition ${
+                                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
                                       done
                                         ? 'border-emerald-400 bg-emerald-400 text-slate-950'
-                                        : 'border-slate-700 bg-slate-900 text-transparent hover:border-emerald-400'
+                                        : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-emerald-400 hover:text-white'
                                     }`}
                                   >
-                                    <Check className="h-4 w-4 stroke-[3]" />
+                                    <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                    {done ? 'Feito' : 'Marcar'}
                                   </button>
-                                  <div>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-white">
-                                        {ex.code}
-                                      </span>
-                                      <span className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold ${blk.badge}`}>
-                                        {blk.label}
-                                      </span>
-                                      <span className="font-mono text-[10px] text-slate-400">{ex.focusTag}</span>
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-white">
+                                          {ex.code}
+                                        </span>
+                                        <span className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold ${blk.badge}`}>
+                                          {blk.label}
+                                        </span>
+                                        <span className="font-mono text-[10px] text-slate-400">{ex.focusTag}</span>
+                                      </div>
+                                      <h4
+                                        className={`mt-1 text-sm font-extrabold ${
+                                          done ? 'text-slate-400 line-through' : 'text-white'
+                                        }`}
+                                      >
+                                        {ex.name}
+                                      </h4>
                                     </div>
-                                    <h4
-                                      className={`mt-1 text-sm font-extrabold ${
-                                        done ? 'text-slate-400 line-through' : 'text-white'
-                                      }`}
-                                    >
-                                      {ex.name}
-                                    </h4>
+
+                                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums">
+                                      <span className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-emerald-300">
+                                        <strong>{ex.sets}</strong> × {ex.reps}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setQuickRest({
+                                            seconds: restSec,
+                                            exerciseName: `${ex.code} · ${ex.name}`,
+                                            triggerId: Date.now(),
+                                          });
+                                          setTab('timer');
+                                        }}
+                                        title="Disparar cronômetro de descanso"
+                                        className="inline-flex items-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-sky-200 transition hover:bg-sky-500/20"
+                                      >
+                                        <Timer className="h-3 w-3" /> {ex.rest}
+                                      </button>
+                                      <span className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-slate-400">
+                                        {ex.tempo}
+                                      </span>
+                                      <span className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-amber-200">
+                                        {ex.rpe}
+                                      </span>
+                                    </div>
                                   </div>
-                                </div>
 
-                                <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums">
-                                  <span className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-emerald-300">
-                                    <strong>{ex.sets}</strong> × {ex.reps}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setQuickRest({
-                                        seconds: restSec,
-                                        exerciseName: `${ex.code} · ${ex.name}`,
-                                        triggerId: Date.now(),
-                                      });
-                                      setTab('timer');
-                                    }}
-                                    title="Disparar cronômetro de descanso"
-                                    className="inline-flex items-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-sky-200 transition hover:bg-sky-500/20"
-                                  >
-                                    <Timer className="h-3 w-3" /> {ex.rest}
-                                  </button>
-                                  <span className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-slate-400">
-                                    {ex.tempo}
-                                  </span>
-                                  <span className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-amber-200">
-                                    {ex.rpe}
-                                  </span>
-                                </div>
-                              </div>
+                                  <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
+                                    <strong className="text-slate-100">Execução:</strong> {ex.cue}
+                                  </p>
 
-                              <div className="mt-3 grid gap-2 border-t border-slate-800/70 pt-3 text-xs sm:grid-cols-3">
-                                <div>
-                                  <span className="font-mono text-[10px] font-bold uppercase text-slate-500">
-                                    Técnica
-                                  </span>
-                                  <p className="mt-0.5 text-slate-300">{ex.cue}</p>
-                                </div>
-                                <div>
-                                  <span className="font-mono text-[10px] font-bold uppercase text-sky-400">
-                                    Substituto Rápido
-                                  </span>
-                                  <p className="mt-0.5 text-slate-400">{ex.substitute}</p>
-                                </div>
-                                <div>
-                                  <span className="font-mono text-[10px] font-bold uppercase text-emerald-400">
-                                    Progressão
-                                  </span>
-                                  <p className="mt-0.5 text-slate-400">{ex.progressionHint}</p>
+                                  <details className="mt-2.5 rounded-xl border border-slate-800/80 bg-slate-900/50 px-3 py-2 text-xs">
+                                    <summary className="font-mono text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                                      Ver Substituto Rápido &amp; Regra de Progressão
+                                    </summary>
+                                    <div className="mt-2 grid gap-2 border-t border-slate-800/70 pt-2 sm:grid-cols-2">
+                                      <div>
+                                        <span className="font-mono text-[10px] font-bold uppercase text-sky-400">
+                                          Substituto (aparelho ocupado)
+                                        </span>
+                                        <p className="mt-0.5 text-slate-300">{ex.substitute}</p>
+                                      </div>
+                                      <div>
+                                        <span className="font-mono text-[10px] font-bold uppercase text-emerald-400">
+                                          Como Progredir
+                                        </span>
+                                        <p className="mt-0.5 text-slate-300">{ex.progressionHint}</p>
+                                      </div>
+                                    </div>
+                                  </details>
                                 </div>
                               </div>
                             </div>
@@ -956,7 +984,12 @@ export function PlanDashboard({
 
           {/* ================= ABA 3: CARDÁPIO A / B ================= */}
           {tab === 'alimentacao' ? (
-            <div className="space-y-6">
+            <div key="tab-alimentacao" className="animate-panel-in space-y-6">
+              {swappedNotice ? (
+                <div className="animate-panel-in rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-4 py-2.5 text-xs font-bold text-emerald-200">
+                  ✓ {swappedNotice}
+                </div>
+              ) : null}
               <div className="surface-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800/90 p-4">
                 <div>
                   <div className="flex items-center gap-2">
@@ -1068,7 +1101,11 @@ export function PlanDashboard({
                                     <button
                                       key={alt.foodId}
                                       type="button"
-                                      onClick={() => onSwapFood(meal.id, idx, alt.foodId)}
+                                      onClick={() => {
+                                        onSwapFood(meal.id, idx, alt.foodId);
+                                        setSwappedNotice(`Trocado para ${alt.name} (${alt.grams}g) — macros e lista atualizados!`);
+                                        setTimeout(() => setSwappedNotice(null), 2600);
+                                      }}
                                       className="rounded-lg border border-slate-700/80 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-200 transition hover:border-emerald-400/70 hover:bg-emerald-500/10 hover:text-emerald-200 active:scale-[0.98]"
                                     >
                                       {alt.name} <span className="font-mono text-slate-400">({alt.grams}g)</span>
@@ -1146,27 +1183,31 @@ export function PlanDashboard({
 
           {/* ================= ABA 4: CRONÔMETRO TÁTICO ================= */}
           {tab === 'timer' ? (
-            <TacticalTimer
-              cooperPace={workout.cooperPace}
-              isoTargetSec={isoTest?.minimumTarget ?? 20}
-              quickRestRequest={quickRest}
-            />
+            <div key="tab-timer" className="animate-panel-in">
+              <TacticalTimer
+                cooperPace={workout.cooperPace}
+                isoTargetSec={isoTest?.minimumTarget ?? 20}
+                quickRestRequest={quickRest}
+              />
+            </div>
           ) : null}
 
           {/* ================= ABA 5: DIÁRIO DE EVOLUÇÃO & SIMULADOS ================= */}
           {tab === 'evolucao' ? (
-            <ProgressJournal
-              plan={plan}
-              logs={logs}
-              onAddLog={onAddLog}
-              onDeleteLog={onDeleteLog}
-              onSyncLatestToProfile={onSyncLogToProfile}
-            />
+            <div key="tab-evolucao" className="animate-panel-in">
+              <ProgressJournal
+                plan={plan}
+                logs={logs}
+                onAddLog={onAddLog}
+                onDeleteLog={onDeleteLog}
+                onSyncLatestToProfile={onSyncLogToProfile}
+              />
+            </div>
           ) : null}
 
           {/* ================= ABA 6: LISTA DE COMPRAS ================= */}
           {tab === 'compras' ? (
-            <section className="surface-card rounded-3xl border border-slate-800/90 p-6">
+            <section key="tab-compras" className="animate-panel-in surface-card rounded-3xl p-6">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
                   <h2 className="text-lg font-extrabold text-white">Lista de Compras Semanal (7 dias)</h2>
