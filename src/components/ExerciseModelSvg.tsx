@@ -1,21 +1,16 @@
 'use client';
 
-export type ExerciseAnimKind =
-  | 'pullup'
-  | 'pullup_iso'
-  | 'row'
-  | 'pushup'
-  | 'bench'
-  | 'situp'
-  | 'plank'
-  | 'run'
-  | 'sprint'
-  | 'jump'
-  | 'squat'
-  | 'lunge'
-  | 'rdl'
-  | 'calf'
-  | 'swim';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Gauge, Pause, Play } from 'lucide-react';
+import {
+  EXERCISE_CYCLE_MS,
+  solveExerciseFrame,
+  type ExerciseAnimKind,
+  type MuscleGroup,
+  type Vec2,
+} from './biomechanics-rig';
+
+export type { ExerciseAnimKind };
 
 export interface ExerciseVisualGuide {
   label: string;
@@ -118,75 +113,75 @@ export const EXERCISE_GUIDES: Record<ExerciseAnimKind, ExerciseVisualGuide> = {
     avoid: 'Não pare pela metade na volta — as escápulas e os braços precisam retornar à posição inicial de edital.',
   },
   plank: {
-    label: 'Prancha / Estabilidade Core',
-    muscle: 'Core Profundo · Transverso · Glúteos',
-    accent: '#a78bfa',
-    phaseBadge: 'COLUNA NEUTRA',
-    setup: 'Antebraços alinhados sob os ombros e pelve em leve retroversão (encaixada).',
-    execution: 'Mantenha tensão contínua no abdômen e glúteos respirando de forma controlada.',
-    avoid: 'Não deixe a lombar ceder em arco nem levante demais o quadril.',
+    label: 'Estabilidade de Core (Prancha)',
+    muscle: 'Transverso · Oblíquos · Lombar',
+    accent: '#fbbf24',
+    phaseBadge: 'ALINHAMENTO 180°',
+    setup: 'Antebraços paralelos no chão, cotovelos sob os ombros e pontas dos pés firmes.',
+    execution: 'Contraia glúteos e abdômen como se puxasse o umbigo para dentro; mantenha respiração nasal constante.',
+    avoid: 'Não eleve demais o quadril nem deixe a lombar ceder em arco.',
   },
   run: {
-    label: 'Corrida Cooper / Base Z2',
-    muscle: 'Sistema Cardiorrespiratório · Pernas',
+    label: 'Corrida Ritmada / Cooper 12 min',
+    muscle: 'Cardiorrespiratório · Pernas · Core',
     accent: '#38bdf8',
-    phaseBadge: 'CADÊNCIA 175+',
-    setup: 'Tronco levemente inclinado à frente a partir dos tornozelos, ombros relaxados e braços a ~90°.',
-    execution: 'Passadas curtas e rápidas aterrissando sob o centro de massa, mantendo ritmo constante volta a volta.',
-    avoid: 'Evite sair forte demais nos primeiros 2 minutos do Cooper e quebrar na segunda metade.',
+    phaseBadge: 'CADÊNCIA 170–180',
+    setup: 'Tronco levemente inclinado à frente a partir dos tornozelos, ombros relaxados e olhar no horizonte.',
+    execution: 'Passadas curtas e econômicas aterrissando sob o centro de massa com braços balançando em 90°.',
+    avoid: 'Evite sair no primeiro minuto rápido demais (erro clássico que quebra o ritmo no minuto 7 do Cooper).',
   },
   sprint: {
-    label: 'Tiro 50m / Aceleração',
-    muscle: 'Potência · Posteriores · Glúteos',
-    accent: '#fb7185',
-    phaseBadge: 'EXPLOSÃO',
-    setup: 'Largada em pé com pé dominante à frente, joelho semiflexionado e olhar 5 metros adiante.',
-    execution: 'Empurre o solo para trás com força máxima nos primeiros 15m (fase de aceleração) antes de erguer o tronco.',
-    avoid: 'Evite frear bruscamente antes da linha dos 50m — atravesse a linha em velocidade máxima.',
+    label: 'Sprint 50m / Shuttle Run',
+    muscle: 'Potência · Glúteos · Isquiotibiais',
+    accent: '#fbbf24',
+    phaseBadge: 'EXPLOSÃO MÁXIMA',
+    setup: 'Base baixa inclinada, peso sobre o antepé e braços prontos para impulsionar.',
+    execution: 'Empurre o chão para trás com vigor elevando os joelhos e coordenando braçada explosiva.',
+    avoid: 'Não corra ereto nos primeiros 15 metros — mantenha a fase de aceleração progressiva.',
   },
   jump: {
-    label: 'Impulsão Horizontal (TAF)',
-    muscle: 'Potência Inferior · Glúteos · Core',
-    accent: '#fbbf24',
-    phaseBadge: 'ARCO 45°',
-    setup: 'Pés paralelos atrás da linha de partida (sem pisar na faixa), braços projetados atrás no agachamento preparatório.',
-    execution: 'Balance os braços vigorosamente à frente estendendo quadris, joelhos e tornozelos juntos; caia projetando o tronco à frente.',
-    avoid: 'Nunca apoie as mãos atrás ao cair (a banca mede a marca mais próxima da linha de saída!).',
+    label: 'Impulsão Horizontal (Salto TAF)',
+    muscle: 'Quadríceps · Glúteos · Panturrilha',
+    accent: '#34d399',
+    phaseBadge: 'BALANÇO + VOO',
+    setup: 'Pés paralelos atrás da linha de partida sem pisá-la, joelhos semiflexionados.',
+    execution: 'Balance os braços para trás ao agachar e lance-os vigorosamente à frente/alto saltando com os dois pés simultâneos; aterrisse projetando o tronco à frente.',
+    avoid: 'Não caia para trás apoiando as mãos (a banca mede a marca mais próxima da linha de saída!).',
   },
   squat: {
-    label: 'Agachamento / Força Pernas',
+    label: 'Agachamento Profundo',
     muscle: 'Quadríceps · Glúteos · Core',
     accent: '#34d399',
-    phaseBadge: 'PROFUNDIDADE',
-    setup: 'Pés na largura dos ombros, pontas levemente abertas e abdômen pressurizado (bracing).',
-    execution: 'Desça controlando em 3s até o quadril atingir a linha dos joelhos e suba empurrando o chão com o pé inteiro.',
-    avoid: 'Não deixe os joelhos colapsarem para dentro (valgo) nem tire os calcanhares do solo.',
+    phaseBadge: 'PARALELO 90°',
+    setup: 'Pés na largura dos ombros com pontas levemente abertas (~15°), peito alto e core firme.',
+    execution: 'Desça levando o quadril para trás e joelhos alinhados aos pés até a coxa atingir o paralelo; suba empurrando o chão.',
+    avoid: 'Não deixe os joelhos fecharem para dentro (valgo) nem tire o calcanhar do solo.',
   },
   lunge: {
     label: 'Afundo / Búlgaro Unilateral',
-    muscle: 'Glúteo · Quadríceps · Estabilidade',
+    muscle: 'Glúteo Médio · Quadríceps · Estabilidade',
     accent: '#34d399',
-    phaseBadge: 'CONTROLE UNILATERAL',
-    setup: 'Passada firme com tronco ligeiramente inclinado à frente e quadril nivelado.',
-    execution: 'Desça o joelho de trás em direção ao chão de forma vertical e suba fazendo força na perna da frente.',
-    avoid: 'Evite desequilibrar o joelho frontal para dentro ou encurtar demais a passada.',
+    phaseBadge: '90° / 90°',
+    setup: 'Passo amplo com tronco ereto, quadril alinhado e peso concentrado no pé dianteiro.',
+    execution: 'Desça verticalmente até o joelho traseiro quase tocar o solo e empurre o chão com a perna da frente.',
+    avoid: 'Não dê passo curto demais (sobrecarrega o joelho) nem deixe o tronco tombar para o lado.',
   },
   rdl: {
     label: 'Terra Romeno / Posterior',
-    muscle: 'Isquiotibiais · Glúteos · Lombar',
-    accent: '#fbbf24',
+    muscle: 'Isquiotibiais · Glúteos · Eretores',
+    accent: '#34d399',
     phaseBadge: 'DOBRADIÇA QUADRIL',
-    setup: 'Joelhos destravados (~15°), ombros encaixados e carga rente às coxas.',
-    execution: 'Empurre o quadril para trás mantendo a coluna reta até sentir alongamento firme nos posteriores e retorne contraindo glúteos.',
-    avoid: 'Não arredonde a coluna lombar nem afaste o peso do corpo.',
+    setup: 'Pés na largura do quadril, joelhos destravados (~15°) e coluna totalmente neutra.',
+    execution: 'Empurre o quadril para trás deslizando a carga rente às coxas até sentir alongamento posterior; volte contraindo glúteos.',
+    avoid: 'Não arredonde a lombar para tentar descer mais — a amplitude termina quando o quadril para de recuar.',
   },
   calf: {
     label: 'Panturrilha & Anti-Canelite',
-    muscle: 'Gastrocnêmio · Sóleo · Tibial Anterior',
-    accent: '#38bdf8',
-    phaseBadge: 'BLINDAGEM CORRIDA',
-    setup: 'Apoio firme na borda do degrau (panturrilha) ou costas na parede (tibial anterior).',
-    execution: 'Suba ao topo máximo com pausa de 1s e desça alongando completamente o tendão.',
+    muscle: 'Gastrocnêmio · Sóleo · Tibial',
+    accent: '#34d399',
+    phaseBadge: 'AMPLITUDE TOTAL',
+    setup: 'Antepés apoiados em degrau ou chão firme, joelhos alinhados e abdômen estável.',
+    execution: 'Suba até o pico máximo na ponta dos pés, segure 1 segundo e desça lentamente em 3 segundos.',
     avoid: 'Evite fazer repetições curtas quicando sem controle — a amplitude total protege a canela.',
   },
   swim: {
@@ -200,17 +195,50 @@ export const EXERCISE_GUIDES: Record<ExerciseAnimKind, ExerciseVisualGuide> = {
   },
 };
 
+/**
+ * Gera um polígono anatômico afilado (capsule tapered limb) entre dois pontos A e B,
+ * dando volume real a coxas, panturrilhas, braços e tronco em vez de linhas "palito".
+ */
+function buildTaperedLimbPath(a: Vec2, b: Vec2, rStart: number, rEnd: number): string {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+
+  const p1x = a.x + nx * rStart;
+  const p1y = a.y + ny * rStart;
+  const p2x = b.x + nx * rEnd;
+  const p2y = b.y + ny * rEnd;
+  const p3x = b.x - nx * rEnd;
+  const p3y = b.y - ny * rEnd;
+  const p4x = a.x - nx * rStart;
+  const p4y = a.y - ny * rStart;
+
+  return `M ${p1x.toFixed(1)} ${p1y.toFixed(1)} L ${p2x.toFixed(1)} ${p2y.toFixed(1)} A ${rEnd} ${rEnd} 0 0 1 ${p3x.toFixed(1)} ${p3y.toFixed(1)} L ${p4x.toFixed(1)} ${p4y.toFixed(1)} A ${rStart} ${rStart} 0 0 1 ${p1x.toFixed(1)} ${p1y.toFixed(1)} Z`;
+}
+
+function midPoint(a: Vec2, b: Vec2, t = 0.5): Vec2 {
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+}
+
+function hasMuscle(list: MuscleGroup[], m: MuscleGroup): boolean {
+  return list.includes(m);
+}
+
 interface ExerciseModelSvgProps {
   kind: ExerciseAnimKind;
   width?: number;
   height?: number;
-  showCaption?: boolean;
   size?: number;
+  showCaption?: boolean;
+  /** Ativa barra interativa (Play/Pause, Velocidade 0.5x/1x/1.5x e Scrubber manual) no Modal Guia */
+  interactive?: boolean;
 }
 
 /**
- * Modelo Biomecânico Explicativo Animado (15 movimentos específicos · viewBox 140x104).
- * Inclui linhas-guia de postura/edital, vetores de movimento e musculatura destacada em neon.
+ * Motor Biomecânico SVG Articulado (2-Bone IK · 60 FPS · 15 movimentos específicos).
+ * Pausa automaticamente fora da tela via IntersectionObserver e respeita prefers-reduced-motion.
  */
 export function ExerciseModelSvg({
   kind,
@@ -218,260 +246,426 @@ export function ExerciseModelSvg({
   height,
   size,
   showCaption = false,
+  interactive = false,
 }: ExerciseModelSvgProps) {
+  const uid = useId().replace(/:/g, '');
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [phase, setPhase] = useState(0.5);
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState<0.5 | 1 | 1.5>(1);
+  const [inView, setInView] = useState(true);
+
   const meta = EXERCISE_GUIDES[kind];
-  const finalW = width ?? (size ? Math.round(size * 1.25) : 132);
-  const finalH = height ?? (size ?? 98);
+  const finalW = width ?? (size ? Math.round(size * 1.48) : 156);
+  const finalH = height ?? (size ? Math.round(size * 1.02) : 106);
+
+  // Pausa automaticamente quando o card sai do viewport (0% CPU desperdiçada)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        setInView(entries[0]?.isIntersecting ?? true);
+      },
+      { rootMargin: '60px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  // Loop suave requestAnimationFrame respeitando prefers-reduced-motion
+  useEffect(() => {
+    if (!playing || !inView) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    let rafId = 0;
+    let lastTs = performance.now();
+    const cycleMs = EXERCISE_CYCLE_MS[kind];
+
+    const tick = (now: number) => {
+      const dt = Math.min(50, now - lastTs);
+      lastTs = now;
+      setPhase((prev) => (prev + (dt * speed) / cycleMs) % 1);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [kind, playing, speed, inView]);
+
+  const frame = solveExerciseFrame(kind, phase);
+  const { rig, accent, muscles, effort } = frame;
+
+  const torsoMid = midPoint(rig.hip, rig.shoulderNear, 0.52);
+  const glowOpacity = Number((0.28 + effort * 0.68).toFixed(2));
+  const farTone = '#475569';
+  const nearTone = '#e2e8f0';
+  const jointColor = '#0f172a';
+
+  const arrowHead = frame.arrow
+    ? (() => {
+        const { x1, y1, x2, y2 } = frame.arrow;
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const h = 5.5;
+        const lx = x2 - h * Math.cos(ang - 0.55);
+        const ly = y2 - h * Math.sin(ang - 0.55);
+        const rx = x2 - h * Math.cos(ang + 0.55);
+        const ry = y2 - h * Math.sin(ang + 0.55);
+        return `M ${lx.toFixed(1)} ${ly.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${rx.toFixed(1)} ${ry.toFixed(1)}`;
+      })()
+    : null;
 
   return (
-    <div className="inline-flex flex-col items-center">
+    <div ref={containerRef} className="inline-flex flex-col items-center">
       <div
-        className="relative flex items-center justify-center overflow-hidden rounded-2xl border border-slate-700/80 bg-gradient-to-b from-slate-900/95 via-slate-950 to-[#050810] shadow-inner"
+        className="relative overflow-hidden rounded-2xl border border-slate-700/80 bg-gradient-to-b from-[#0b1322] via-[#070d18] to-[#04070e] shadow-inner"
         style={{ width: finalW, height: finalH }}
         title={`${meta.label} — ${meta.muscle}`}
       >
-        <svg viewBox="0 0 140 104" className="h-full w-full">
+        <svg viewBox="0 0 200 132" className="h-full w-full select-none" aria-label={`Demonstração animada: ${meta.label}`}>
           <defs>
-            <radialGradient id={`bio-glow-${kind}`} cx="50%" cy="52%" r="48%">
-              <stop offset="0%" stopColor={meta.accent} stopOpacity="0.24" />
-              <stop offset="100%" stopColor={meta.accent} stopOpacity="0" />
+            <radialGradient id={`bg-${uid}`} cx="50%" cy="54%" r="52%">
+              <stop offset="0%" stopColor={accent} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={accent} stopOpacity="0" />
             </radialGradient>
+            <linearGradient id={`torso-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#f8fafc" />
+              <stop offset="100%" stopColor="#94a3b8" />
+            </linearGradient>
+            <filter id={`glow-${uid}`} x="-35%" y="-35%" width="170%" height="170%">
+              <feGaussianBlur stdDeviation="2.4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
           </defs>
 
-          {/* Fundo de laboratório biomecânico */}
-          <circle cx="70" cy="54" r="46" fill={`url(#bio-glow-${kind})`} />
-          <line x1="12" y1="90" x2="128" y2="90" stroke="rgba(148,163,184,0.22)" strokeWidth="1.4" strokeDasharray="3 3" />
+          {/* Grade de laboratório biomecânico sutil */}
+          <rect width="200" height="132" fill={`url(#bg-${uid})`} />
+          <g stroke="rgba(148,163,184,0.06)" strokeWidth="0.7">
+            <line x1="0" y1="36" x2="200" y2="36" />
+            <line x1="0" y1="68" x2="200" y2="68" />
+            <line x1="0" y1="100" x2="200" y2="100" />
+            <line x1="50" y1="18" x2="50" y2="118" />
+            <line x1="100" y1="18" x2="100" y2="118" />
+            <line x1="150" y1="18" x2="150" y2="118" />
+          </g>
 
-          {/* Badge de fase no canto superior */}
-          <rect x="6" y="5" width="64" height="12" rx="4" fill="rgba(15,23,42,0.85)" stroke="rgba(148,163,184,0.2)" strokeWidth="0.7" />
-          <text x="38" y="13.2" textAnchor="middle" fill={meta.accent} fontSize="6.2" fontWeight="700" fontFamily="monospace">
-            {meta.phaseBadge}
+          {/* Piso ou Água */}
+          {frame.waterY ? (
+            <g>
+              <rect x="0" y={frame.waterY} width="200" height={132 - frame.waterY} fill="rgba(14,165,233,0.12)" />
+              <path
+                d={`M ${-(frame.trackOffset ?? 0)} ${frame.waterY} Q ${15 - (frame.trackOffset ?? 0)} ${frame.waterY - 4} ${30 - (frame.trackOffset ?? 0)} ${frame.waterY} T ${90 - (frame.trackOffset ?? 0)} ${frame.waterY} T ${150 - (frame.trackOffset ?? 0)} ${frame.waterY} T ${210 - (frame.trackOffset ?? 0)} ${frame.waterY} T ${270 - (frame.trackOffset ?? 0)} ${frame.waterY}`}
+                fill="none"
+                stroke="#38bdf8"
+                strokeWidth="1.8"
+                opacity="0.75"
+              />
+              {/* Bolhas na pernada */}
+              <circle cx={rig.ankleNear.x - 4} cy={rig.ankleNear.y} r="2.2" fill="#7dd3fc" opacity="0.55" />
+              <circle cx={rig.ankleFar.x - 8} cy={rig.ankleFar.y - 3} r="1.5" fill="#bae6fd" opacity="0.45" />
+            </g>
+          ) : (
+            <g>
+              <line x1="10" y1={frame.groundY} x2="190" y2={frame.groundY} stroke="rgba(148,163,184,0.32)" strokeWidth="1.4" />
+              {/* Marcas deslizantes de pista para corrida/sprint */}
+              {typeof frame.trackOffset === 'number' ? (
+                <g stroke="rgba(56,189,248,0.45)" strokeWidth="1.5" strokeLinecap="round">
+                  {[0, 24, 48, 72, 96, 120, 144, 168, 192].map((x) => {
+                    const mx = x - frame.trackOffset!;
+                    return <line key={x} x1={mx} y1={frame.groundY + 3} x2={mx + 10} y2={frame.groundY + 3} />;
+                  })}
+                </g>
+              ) : null}
+            </g>
+          )}
+
+          {/* Sombra dinâmica no solo */}
+          {frame.shadow ? (
+            <ellipse
+              cx={frame.shadow.cx}
+              cy={frame.groundY + 1}
+              rx={frame.shadow.rx}
+              ry="3"
+              fill="#000000"
+              opacity={frame.shadow.opacity}
+            />
+          ) : null}
+
+          {/* Equipamentos de fundo */}
+          {frame.pullupBarY ? (
+            <g>
+              <line x1="52" y1={frame.pullupBarY} x2="52" y2={frame.groundY} stroke="#334155" strokeWidth="3.2" strokeLinecap="round" />
+              <line x1="148" y1={frame.pullupBarY} x2="148" y2={frame.groundY} stroke="#334155" strokeWidth="3.2" strokeLinecap="round" />
+              <line x1="46" y1={frame.pullupBarY} x2="154" y2={frame.pullupBarY} stroke="#cbd5e1" strokeWidth="4.2" strokeLinecap="round" />
+            </g>
+          ) : null}
+
+          {frame.benchBox ? (
+            <g>
+              <rect
+                x={frame.benchBox.x}
+                y={frame.benchBox.y}
+                width={frame.benchBox.w}
+                height={frame.benchBox.h}
+                rx="3"
+                fill="#1e293b"
+                stroke="#475569"
+                strokeWidth="1"
+              />
+              <line x1={frame.benchBox.x + 12} y1={frame.benchBox.y + 7} x2={frame.benchBox.x + 12} y2={frame.groundY} stroke="#334155" strokeWidth="4" />
+              <line x1={frame.benchBox.x + frame.benchBox.w - 14} y1={frame.benchBox.y + 7} x2={frame.benchBox.x + frame.benchBox.w - 14} y2={frame.groundY} stroke="#334155" strokeWidth="4" />
+            </g>
+          ) : null}
+
+          {frame.stepBox ? (
+            <rect
+              x={frame.stepBox.x}
+              y={frame.stepBox.y}
+              width={frame.stepBox.w}
+              height={frame.stepBox.h}
+              rx="2.5"
+              fill="#1e293b"
+              stroke="#475569"
+              strokeWidth="1.2"
+            />
+          ) : null}
+
+          {frame.jumpRuler ? (
+            <g>
+              <line x1={frame.jumpRuler.startX} y1={frame.jumpRuler.y - 4} x2={frame.jumpRuler.startX} y2={frame.jumpRuler.y + 5} stroke="#f43f5e" strokeWidth="2.2" />
+              <line x1={frame.jumpRuler.startX} y1={frame.jumpRuler.y + 4} x2={frame.jumpRuler.endX} y2={frame.jumpRuler.y + 4} stroke="#34d399" strokeWidth="1.4" strokeDasharray="3 3" />
+              <line x1={frame.jumpRuler.endX} y1={frame.jumpRuler.y - 3} x2={frame.jumpRuler.endX} y2={frame.jumpRuler.y + 5} stroke="#34d399" strokeWidth="2" />
+              <text x={(frame.jumpRuler.startX + frame.jumpRuler.endX) / 2} y={frame.jumpRuler.y + 11} textAnchor="middle" fill="#34d399" fontSize="6.5" fontFamily="monospace" fontWeight="700">
+                META EDITAL (2,00m+)
+              </text>
+            </g>
+          ) : null}
+
+          {/* Linhas-guia técnicas (ex.: linha do queixo, paralelo 90°, coluna neutra) */}
+          {frame.guides?.map((g, idx) => (
+            <g key={idx}>
+              <line
+                x1={g.x1}
+                y1={g.y1}
+                x2={g.x2}
+                y2={g.y2}
+                stroke={g.active ? '#34d399' : 'rgba(148,163,184,0.45)'}
+                strokeWidth={g.active ? '1.4' : '1'}
+                strokeDasharray="3.5 3"
+              />
+            </g>
+          ))}
+
+          {/* Vetor direcional de movimento */}
+          {frame.arrow && arrowHead ? (
+            <g stroke={accent} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" opacity="0.8">
+              <line x1={frame.arrow.x1} y1={frame.arrow.y1} x2={frame.arrow.x2} y2={frame.arrow.y2} />
+              <path d={arrowHead} fill="none" />
+            </g>
+          ) : null}
+
+          {/* ===================== ESQUELETO ARTICULADO 2.5D ===================== */}
+          {/* 1. LADO DISTANTE (FAR SIDE — profundidade escurecida) */}
+          <g opacity="0.72">
+            {/* Perna Far */}
+            <path d={buildTaperedLimbPath(rig.hip, rig.kneeFar, 4.4, 3.2)} fill={farTone} />
+            <path d={buildTaperedLimbPath(rig.kneeFar, rig.ankleFar, 3.1, 2.2)} fill={farTone} />
+            <line x1={rig.ankleFar.x} y1={rig.ankleFar.y} x2={rig.toeFar.x} y2={rig.toeFar.y} stroke={farTone} strokeWidth="3.6" strokeLinecap="round" />
+            {/* Braço Far */}
+            <path d={buildTaperedLimbPath(rig.shoulderFar, rig.elbowFar, 3.2, 2.5)} fill={farTone} />
+            <path d={buildTaperedLimbPath(rig.elbowFar, rig.handFar, 2.4, 1.9)} fill={farTone} />
+          </g>
+
+          {/* 2. TRONCO ESCULPIDO + CABEÇA */}
+          <g>
+            {/* Tronco principal */}
+            <path d={buildTaperedLimbPath(rig.hip, rig.shoulderNear, 5.2, 6.4)} fill={`url(#torso-${uid})`} />
+
+            {/* Destaque muscular no tronco (Peitoral / Dorsais / Core) */}
+            {hasMuscle(muscles, 'core') ? (
+              <path
+                d={buildTaperedLimbPath(rig.hip, torsoMid, 4.2, 4.6)}
+                fill={accent}
+                opacity={glowOpacity}
+                filter={`url(#glow-${uid})`}
+              />
+            ) : null}
+            {hasMuscle(muscles, 'back') || hasMuscle(muscles, 'chest') ? (
+              <path
+                d={buildTaperedLimbPath(torsoMid, rig.shoulderNear, 4.8, 5.8)}
+                fill={accent}
+                opacity={glowOpacity}
+                filter={`url(#glow-${uid})`}
+              />
+            ) : null}
+
+            {/* Pescoço + Cabeça com orientação atlética */}
+            <line x1={rig.shoulderNear.x} y1={rig.shoulderNear.y} x2={rig.neck.x} y2={rig.neck.y} stroke="#cbd5e1" strokeWidth="4.2" strokeLinecap="round" />
+            <circle cx={rig.head.x} cy={rig.head.y} r="6.8" fill="#f8fafc" stroke="#1e293b" strokeWidth="1.2" />
+            <circle cx={rig.head.x + rig.facing * 2.6} cy={rig.head.y - 0.8} r="1.4" fill={accent} />
+          </g>
+
+          {/* 3. LADO PRÓXIMO (NEAR SIDE — iluminação principal + brilho muscular ativo) */}
+          <g>
+            {/* Coxa Near */}
+            <path
+              d={buildTaperedLimbPath(rig.hip, rig.kneeNear, 4.8, 3.5)}
+              fill={hasMuscle(muscles, 'quads') || hasMuscle(muscles, 'hamstrings') ? accent : nearTone}
+              opacity={hasMuscle(muscles, 'quads') || hasMuscle(muscles, 'hamstrings') ? glowOpacity : 1}
+              filter={hasMuscle(muscles, 'quads') || hasMuscle(muscles, 'hamstrings') ? `url(#glow-${uid})` : undefined}
+            />
+            {hasMuscle(muscles, 'quads') || hasMuscle(muscles, 'hamstrings') ? (
+              <path d={buildTaperedLimbPath(rig.hip, rig.kneeNear, 4.4, 3.2)} fill={nearTone} opacity="0.32" />
+            ) : null}
+
+            {/* Panturrilha Near */}
+            <path
+              d={buildTaperedLimbPath(rig.kneeNear, rig.ankleNear, 3.4, 2.3)}
+              fill={hasMuscle(muscles, 'calves') ? accent : nearTone}
+              opacity={hasMuscle(muscles, 'calves') ? glowOpacity : 1}
+              filter={hasMuscle(muscles, 'calves') ? `url(#glow-${uid})` : undefined}
+            />
+            {/* Tênis Near */}
+            <line x1={rig.ankleNear.x} y1={rig.ankleNear.y} x2={rig.toeNear.x} y2={rig.toeNear.y} stroke="#f8fafc" strokeWidth="4.2" strokeLinecap="round" />
+            <line x1={rig.ankleNear.x} y1={rig.ankleNear.y + 1.4} x2={rig.toeNear.x} y2={rig.toeNear.y + 1.4} stroke={accent} strokeWidth="1.4" strokeLinecap="round" />
+
+            {/* Braço Superior Near */}
+            <path
+              d={buildTaperedLimbPath(rig.shoulderNear, rig.elbowNear, 3.5, 2.7)}
+              fill={hasMuscle(muscles, 'arms') || hasMuscle(muscles, 'shoulders') ? accent : nearTone}
+              opacity={hasMuscle(muscles, 'arms') || hasMuscle(muscles, 'shoulders') ? glowOpacity : 1}
+              filter={hasMuscle(muscles, 'arms') || hasMuscle(muscles, 'shoulders') ? `url(#glow-${uid})` : undefined}
+            />
+            {/* Antebraço Near */}
+            <path d={buildTaperedLimbPath(rig.elbowNear, rig.handNear, 2.6, 2.0)} fill={nearTone} />
+
+            {/* Pivôs articulares biomecânicos */}
+            {[rig.shoulderNear, rig.elbowNear, rig.hip, rig.kneeNear].map((pt, i) => (
+              <circle key={i} cx={pt.x} cy={pt.y} r="1.9" fill={jointColor} stroke={accent} strokeWidth="0.9" />
+            ))}
+            <circle cx={rig.handNear.x} cy={rig.handNear.y} r="2.2" fill="#f8fafc" />
+          </g>
+
+          {/* Carga / Barra com Anilha em primeiro plano (Remada, Supino, Terra Romeno) */}
+          {frame.barbell ? (
+            <g>
+              <circle
+                cx={frame.barbell.x}
+                cy={frame.barbell.y}
+                r={frame.barbell.plateRadius ?? 8.5}
+                fill="#0f172a"
+                stroke="#fbbf24"
+                strokeWidth="2.4"
+              />
+              <circle cx={frame.barbell.x} cy={frame.barbell.y} r="2.5" fill="#e2e8f0" />
+            </g>
+          ) : null}
+
+          {/* Anel de sustentação isométrica (Prancha / Barra Isometria) */}
+          {typeof frame.isoPulse === 'number' ? (
+            <g transform="translate(174, 34)">
+              <circle cx="0" cy="0" r="11" fill="rgba(15,23,42,0.85)" stroke="#334155" strokeWidth="2.2" />
+              <circle
+                cx="0"
+                cy="0"
+                r="11"
+                fill="none"
+                stroke={accent}
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeDasharray="69.1"
+                strokeDashoffset={69.1 * (1 - frame.isoPulse / 100)}
+                transform="rotate(-90)"
+              />
+              <text x="0" y="2.5" textAnchor="middle" fill="#f8fafc" fontSize="6.5" fontFamily="monospace" fontWeight="800">
+                ISO
+              </text>
+            </g>
+          ) : null}
+
+          {/* HUD SUPERIOR: Fase Biomecânica ao Vivo */}
+          <rect
+            x="6"
+            y="5"
+            width={Math.min(188, Math.max(82, frame.phaseLabel.length * 4.9 + 14))}
+            height="13"
+            rx="4"
+            fill={frame.criterionMet ? 'rgba(16,185,129,0.2)' : 'rgba(15,23,42,0.84)'}
+            stroke={frame.criterionMet ? 'rgba(52,211,153,0.75)' : 'rgba(148,163,184,0.28)'}
+            strokeWidth="0.8"
+          />
+          <text
+            x="12"
+            y="13.8"
+            fill={frame.criterionMet ? '#6ee7b7' : '#cbd5e1'}
+            fontSize="6.6"
+            fontFamily="monospace"
+            fontWeight="700"
+          >
+            {frame.phaseLabel}
           </text>
 
-          {/* 1. BARRA FIXA DINÂMICA */}
-          {kind === 'pullup' ? (
-            <g>
-              <line x1="28" y1="22" x2="112" y2="22" stroke="#cbd5e1" strokeWidth="3.5" strokeLinecap="round" />
-              <line x1="28" y1="18" x2="112" y2="18" stroke={meta.accent} strokeWidth="0.9" strokeDasharray="3 2" opacity="0.65" />
-              {/* Seta vertical */}
-              <path d="M118 32 L118 58 M114 36 L118 31 L122 36 M114 54 L118 59 L122 54" fill="none" stroke={meta.accent} strokeWidth="1.4" strokeLinecap="round" />
-              <g className="bio-pullup">
-                <path d="M52 22 L57 38 L64 41" fill="none" stroke="#e2e8f0" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M88 22 L83 38 L76 41" fill="none" stroke="#e2e8f0" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-                <circle cx="70" cy="30" r="6.5" fill="#f1f5f9" />
-                <path d="M62 39 L78 39 L75 61 L65 61 Z" fill={meta.accent} />
-                <line x1="66" y1="61" x2="65" y2="80" stroke="#94a3b8" strokeWidth="3.8" strokeLinecap="round" />
-                <line x1="74" y1="61" x2="75" y2="80" stroke="#94a3b8" strokeWidth="3.8" strokeLinecap="round" />
-              </g>
-            </g>
-          ) : null}
-
-          {/* 2. BARRA ISOMETRIA */}
-          {kind === 'pullup_iso' ? (
-            <g>
-              <line x1="28" y1="30" x2="112" y2="30" stroke="#cbd5e1" strokeWidth="3.5" strokeLinecap="round" />
-              <ellipse cx="70" cy="48" rx="18" ry="12" fill={meta.accent} opacity="0.22" className="bio-plank-pulse" />
-              <path d="M52 30 L56 44 L63 40" fill="none" stroke="#e2e8f0" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M88 30 L84 44 L77 40" fill="none" stroke="#e2e8f0" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="70" cy="23" r="6.5" fill="#f1f5f9" />
-              <path d="M62 36 L78 36 L75 58 L65 58 Z" fill={meta.accent} />
-              <line x1="66" y1="58" x2="66" y2="79" stroke="#94a3b8" strokeWidth="3.8" strokeLinecap="round" />
-              <line x1="74" y1="58" x2="74" y2="79" stroke="#94a3b8" strokeWidth="3.8" strokeLinecap="round" />
-            </g>
-          ) : null}
-
-          {/* 3. REMADA / PUXADA */}
-          {kind === 'row' ? (
-            <g>
-              <line x1="26" y1="38" x2="54" y2="38" stroke="#64748b" strokeWidth="2.5" strokeLinecap="round" />
-              <circle cx="96" cy="34" r="6.2" fill="#f1f5f9" />
-              <line x1="92" y1="41" x2="74" y2="62" stroke={meta.accent} strokeWidth="6" strokeLinecap="round" />
-              <path d="M74 62 L62 88 M74 62 L84 88" fill="none" stroke="#94a3b8" strokeWidth="4" strokeLinecap="round" />
-              <g className="bio-row-pull">
-                <line x1="88" y1="45" x2="54" y2="48" stroke="#e2e8f0" strokeWidth="3.6" strokeLinecap="round" />
-                <circle cx="52" cy="48" r="4.5" fill="#fbbf24" />
-              </g>
-              <path d="M40 58 L62 58 M58 55 L63 58 L58 61" fill="none" stroke={meta.accent} strokeWidth="1.4" strokeLinecap="round" />
-            </g>
-          ) : null}
-
-          {/* 4. FLEXÃO DE BRAÇO */}
-          {kind === 'pushup' ? (
-            <g>
-              <g className="bio-pushup">
-                <line x1="34" y1="46" x2="108" y2="74" stroke={meta.accent} strokeWidth="0.9" strokeDasharray="3 2" opacity="0.6" />
-                <circle cx="34" cy="49" r="6" fill="#f1f5f9" />
-                <line x1="41" y1="54" x2="72" y2="64" stroke={meta.accent} strokeWidth="6.2" strokeLinecap="round" />
-                <line x1="72" y1="64" x2="108" y2="78" stroke="#94a3b8" strokeWidth="4.4" strokeLinecap="round" />
-                <path d="M46 56 L42 74 L42 88" fill="none" stroke="#e2e8f0" strokeWidth="3.6" strokeLinecap="round" />
-              </g>
-              <path d="M22 52 L22 76 M19 56 L22 51 L25 56 M19 72 L22 77 L25 72" fill="none" stroke={meta.accent} strokeWidth="1.3" strokeLinecap="round" />
-            </g>
-          ) : null}
-
-          {/* 5. SUPINO / EMPURRAR VERTICAL */}
-          {kind === 'bench' ? (
-            <g>
-              <rect x="34" y="66" width="72" height="7" rx="3" fill="#334155" />
-              <line x1="44" y1="73" x2="44" y2="88" stroke="#475569" strokeWidth="3" />
-              <line x1="96" y1="73" x2="96" y2="88" stroke="#475569" strokeWidth="3" />
-              <circle cx="44" cy="58" r="5.8" fill="#f1f5f9" />
-              <line x1="51" y1="61" x2="88" y2="61" stroke={meta.accent} strokeWidth="6" strokeLinecap="round" />
-              <g className="bio-bench-press">
-                <line x1="62" y1="58" x2="62" y2="34" stroke="#e2e8f0" strokeWidth="3.4" strokeLinecap="round" />
-                <line x1="46" y1="32" x2="78" y2="32" stroke="#cbd5e1" strokeWidth="3" strokeLinecap="round" />
-                <circle cx="46" cy="32" r="4.5" fill="#fbbf24" />
-                <circle cx="78" cy="32" r="4.5" fill="#fbbf24" />
-              </g>
-            </g>
-          ) : null}
-
-          {/* 6. ABDOMINAL REMADOR */}
-          {kind === 'situp' ? (
-            <g>
-              <path d="M64 74 L86 58 L104 84" fill="none" stroke="#94a3b8" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />
-              <line x1="86" y1="36" x2="86" y2="62" stroke={meta.accent} strokeWidth="1" strokeDasharray="3 2" opacity="0.65" />
-              <g className="bio-situp-torso">
-                <line x1="64" y1="72" x2="64" y2="44" stroke={meta.accent} strokeWidth="6.2" strokeLinecap="round" />
-                <circle cx="64" cy="34" r="6.2" fill="#f1f5f9" />
-                <line x1="64" y1="47" x2="84" y2="42" stroke="#e2e8f0" strokeWidth="3.2" strokeLinecap="round" />
-              </g>
-            </g>
-          ) : null}
-
-          {/* 7. PRANCHA / CORE */}
-          {kind === 'plank' ? (
-            <g>
-              <line x1="30" y1="54" x2="114" y2="68" stroke={meta.accent} strokeWidth="1" strokeDasharray="3 2" opacity="0.6" />
-              <ellipse cx="72" cy="63" rx="18" ry="9" fill={meta.accent} opacity="0.22" className="bio-plank-pulse" />
-              <circle cx="34" cy="56" r="5.8" fill="#f1f5f9" />
-              <line x1="41" y1="60" x2="106" y2="72" stroke={meta.accent} strokeWidth="5.8" strokeLinecap="round" />
-              <path d="M44 62 L41 84 L52 84" fill="none" stroke="#e2e8f0" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-              <line x1="106" y1="72" x2="111" y2="86" stroke="#94a3b8" strokeWidth="3.5" strokeLinecap="round" />
-            </g>
-          ) : null}
-
-          {/* 8. CORRIDA COOPER */}
-          {kind === 'run' ? (
-            <g className="bio-run-bob">
-              <line x1="16" y1="40" x2="36" y2="40" stroke={meta.accent} strokeWidth="1.6" opacity="0.7" strokeLinecap="round" />
-              <line x1="22" y1="50" x2="40" y2="50" stroke={meta.accent} strokeWidth="1.4" opacity="0.45" strokeLinecap="round" />
-              <circle cx="76" cy="24" r="6.4" fill="#f1f5f9" />
-              <line x1="74" y1="31" x2="70" y2="54" stroke={meta.accent} strokeWidth="6" strokeLinecap="round" />
-              <g className="bio-run-leg-a">
-                <path d="M70 54 L83 68 L74 84" fill="none" stroke="#f1f5f9" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
-              </g>
-              <g className="bio-run-leg-b">
-                <path d="M70 54 L58 68 L48 80" fill="none" stroke="#64748b" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
-              </g>
-              <path d="M73 39 L88 45" fill="none" stroke="#e2e8f0" strokeWidth="3.2" strokeLinecap="round" />
-              <path d="M73 39 L56 46" fill="none" stroke="#94a3b8" strokeWidth="3.2" strokeLinecap="round" />
-            </g>
-          ) : null}
-
-          {/* 9. SPRINT 50M / ACELERAÇÃO */}
-          {kind === 'sprint' ? (
-            <g className="bio-sprint-lean">
-              <line x1="12" y1="36" x2="42" y2="36" stroke={meta.accent} strokeWidth="2" opacity="0.8" strokeLinecap="round" />
-              <line x1="18" y1="48" x2="44" y2="48" stroke="#fbbf24" strokeWidth="1.5" opacity="0.6" strokeLinecap="round" />
-              <circle cx="84" cy="28" r="6.2" fill="#f1f5f9" />
-              <line x1="80" y1="34" x2="66" y2="56" stroke={meta.accent} strokeWidth="6" strokeLinecap="round" />
-              <path d="M66 56 L84 68 L78 86" fill="none" stroke="#f1f5f9" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M66 56 L48 70 L36 82" fill="none" stroke="#64748b" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
-              <line x1="76" y1="40" x2="96" y2="44" stroke="#e2e8f0" strokeWidth="3.4" strokeLinecap="round" />
-            </g>
-          ) : null}
-
-          {/* 10. IMPULSÃO HORIZONTAL */}
-          {kind === 'jump' ? (
-            <g>
-              <line x1="34" y1="84" x2="34" y2="94" stroke="#fbbf24" strokeWidth="2.5" />
-              <text x="34" y="99" textAnchor="middle" fill="#fbbf24" fontSize="6" fontFamily="monospace">0m</text>
-              <path d="M36 86 Q70 30 106 86" fill="none" stroke={meta.accent} strokeWidth="1.6" strokeDasharray="4 3" opacity="0.7" />
-              <g className="bio-jump-arc">
-                <circle cx="72" cy="36" r="6" fill="#f1f5f9" />
-                <line x1="70" y1="43" x2="66" y2="62" stroke={meta.accent} strokeWidth="5.8" strokeLinecap="round" />
-                <path d="M66 62 L77 74 L68 85" fill="none" stroke="#e2e8f0" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
-                <line x1="70" y1="48" x2="86" y2="39" stroke="#f1f5f9" strokeWidth="3.2" strokeLinecap="round" />
-              </g>
-            </g>
-          ) : null}
-
-          {/* 11. AGACHAMENTO */}
-          {kind === 'squat' ? (
-            <g>
-              <line x1="36" y1="68" x2="104" y2="68" stroke={meta.accent} strokeWidth="0.9" strokeDasharray="3 2" opacity="0.55" />
-              <g className="bio-squat">
-                <circle cx="70" cy="24" r="6.4" fill="#f1f5f9" />
-                <line x1="70" y1="31" x2="68" y2="56" stroke="#cbd5e1" strokeWidth="5.8" strokeLinecap="round" />
-                <path d="M68 56 L84 69 L75 88" fill="none" stroke={meta.accent} strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M68 56 L55 69 L63 88" fill="none" stroke={meta.accent} strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
-                <line x1="50" y1="37" x2="90" y2="37" stroke="#94a3b8" strokeWidth="3.2" strokeLinecap="round" />
-              </g>
-            </g>
-          ) : null}
-
-          {/* 12. AFUNDO / BÚLGARO */}
-          {kind === 'lunge' ? (
-            <g className="bio-lunge-drop">
-              <circle cx="70" cy="24" r="6.2" fill="#f1f5f9" />
-              <line x1="70" y1="31" x2="70" y2="54" stroke="#cbd5e1" strokeWidth="5.6" strokeLinecap="round" />
-              <path d="M70 54 L90 66 L90 88" fill="none" stroke={meta.accent} strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M70 54 L52 68 L40 68" fill="none" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
-              <rect x="26" y="68" width="20" height="6" rx="2" fill="#334155" />
-            </g>
-          ) : null}
-
-          {/* 13. TERRA ROMENO / RDL */}
-          {kind === 'rdl' ? (
-            <g>
-              <line x1="64" y1="56" x2="62" y2="88" stroke={meta.accent} strokeWidth="4.8" strokeLinecap="round" />
-              <g className="bio-rdl-hinge">
-                <line x1="64" y1="56" x2="64" y2="28" stroke="#cbd5e1" strokeWidth="5.8" strokeLinecap="round" />
-                <circle cx="64" cy="20" r="6" fill="#f1f5f9" />
-                <line x1="66" y1="34" x2="74" y2="58" stroke="#e2e8f0" strokeWidth="3.4" strokeLinecap="round" />
-                <circle cx="75" cy="61" r="4.5" fill="#fbbf24" />
-              </g>
-              <path d="M46 56 L36 56 M40 53 L35 56 L40 59" fill="none" stroke={meta.accent} strokeWidth="1.4" strokeLinecap="round" />
-            </g>
-          ) : null}
-
-          {/* 14. PANTURRILHA & ANTI-CANELITE */}
-          {kind === 'calf' ? (
-            <g>
-              <rect x="46" y="82" width="48" height="8" rx="2" fill="#334155" />
-              <g className="bio-calf-raise">
-                <circle cx="70" cy="22" r="6" fill="#f1f5f9" />
-                <line x1="70" y1="29" x2="70" y2="54" stroke="#cbd5e1" strokeWidth="5.5" strokeLinecap="round" />
-                <line x1="66" y1="54" x2="66" y2="81" stroke={meta.accent} strokeWidth="4.6" strokeLinecap="round" />
-                <line x1="74" y1="54" x2="74" y2="81" stroke={meta.accent} strokeWidth="4.6" strokeLinecap="round" />
-              </g>
-              <path d="M98 44 L98 70 M94 48 L98 43 L102 48" fill="none" stroke={meta.accent} strokeWidth="1.5" strokeLinecap="round" />
-            </g>
-          ) : null}
-
-          {/* 15. NATAÇÃO CRAWL (PF) */}
-          {kind === 'swim' ? (
-            <g>
-              <g className="bio-wave-slide">
-                <path
-                  d="M0 64 Q15 58 30 64 T60 64 T90 64 T120 64 T150 64 T180 64"
-                  fill="none"
-                  stroke="#38bdf8"
-                  strokeWidth="2.2"
-                  opacity="0.72"
-                />
-              </g>
-              <circle cx="96" cy="46" r="6" fill="#f1f5f9" />
-              <line x1="46" y1="50" x2="88" y2="48" stroke={meta.accent} strokeWidth="5.8" strokeLinecap="round" />
-              <line x1="24" y1="54" x2="46" y2="50" stroke="#94a3b8" strokeWidth="3.6" strokeLinecap="round" />
-              <g className="bio-swim-arm">
-                <line x1="76" y1="46" x2="94" y2="28" stroke="#f1f5f9" strokeWidth="3.6" strokeLinecap="round" />
-              </g>
-            </g>
-          ) : null}
+          {/* Barra de progresso do ciclo na base */}
+          <rect x="6" y="126.5" width="188" height="2.4" rx="1.2" fill="rgba(51,65,85,0.65)" />
+          <rect x="6" y="126.5" width={188 * phase} height="2.4" rx="1.2" fill={accent} />
         </svg>
       </div>
+
+      {/* CONTROLES DE CÂMERA LENTA & SCRUBBER (no Modal Ampliado) */}
+      {interactive ? (
+        <div className="mt-2.5 flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-[11px]">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPlaying((p) => !p)}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-400 px-2.5 py-1 font-bold text-slate-950 transition hover:bg-emerald-300"
+            >
+              {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+              {playing ? 'Pausar' : 'Reproduzir'}
+            </button>
+            <div className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-950 p-0.5 font-mono text-[10px]">
+              <Gauge className="mx-1 h-3 w-3 text-slate-500" />
+              {([0.5, 1, 1.5] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSpeed(s)}
+                  className={`rounded px-1.5 py-0.5 font-bold transition ${
+                    speed === s ? 'bg-sky-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {s}x
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="flex flex-1 items-center gap-2 font-mono text-[10px] text-slate-400">
+            <span>Ciclo</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(phase * 100)}
+              onChange={(e) => {
+                setPlaying(false);
+                setPhase(Number(e.target.value) / 100);
+              }}
+              aria-label="Controlar fase da repetição manualmente"
+              className="flex-1"
+            />
+            <span className="min-w-[30px] text-right font-bold tabular-nums text-emerald-300">
+              {Math.round(phase * 100)}%
+            </span>
+          </label>
+        </div>
+      ) : null}
+
       {showCaption ? (
         <span className="mt-1 font-mono text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
           {meta.muscle}

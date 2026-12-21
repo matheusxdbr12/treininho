@@ -18,6 +18,7 @@ import {
 import { DEFAULT_USER_PROFILE, generateCompletePlan } from '@/domain/plan-generator';
 import { evaluateTafReadiness } from '@/domain/taf-catalog';
 import type { DietaryRestriction, UserProfile } from '@/domain/types';
+import { EXERCISE_CYCLE_MS, solveExerciseFrame, type ExerciseAnimKind } from '@/components/biomechanics-rig';
 import { buildTreininhoWorkbookBytes } from '@/export/xlsx-writer';
 
 describe('Treininho Core — Fisiologia & Guardrails de Segurança', () => {
@@ -271,5 +272,43 @@ describe('Treininho Core — Exportação Planilha Excel (.xlsx OOXML)', () => {
     expect(plan.workout.cooperPace).not.toBeNull();
     expect(plan.workout.cooperPace!.targetPacePerKm).toBe('5:00 /km'); // 2400m em 12 min
     expect(plan.workout.cooperPace!.lap400mSec).toBe(120);
+  });
+});
+
+describe('Treininho Core — Motor Biomecânico IK 2D (15 Exercícios)', () => {
+  it('resolve coordenadas finitas (zero NaN) e critérios técnicos em todos os 15 modelos', () => {
+    const kinds = Object.keys(EXERCISE_CYCLE_MS) as ExerciseAnimKind[];
+    expect(kinds).toHaveLength(15);
+
+    for (const kind of kinds) {
+      let metCriterionOnce = false;
+      for (let step = 0; step <= 20; step++) {
+        const frame = solveExerciseFrame(kind, step / 20);
+        if (frame.criterionMet) metCriterionOnce = true;
+
+        const joints = [
+          frame.rig.head,
+          frame.rig.neck,
+          frame.rig.hip,
+          frame.rig.shoulderNear,
+          frame.rig.shoulderFar,
+          frame.rig.elbowNear,
+          frame.rig.elbowFar,
+          frame.rig.handNear,
+          frame.rig.handFar,
+          frame.rig.kneeNear,
+          frame.rig.kneeFar,
+          frame.rig.ankleNear,
+          frame.rig.ankleFar,
+          frame.rig.toeNear,
+          frame.rig.toeFar,
+        ];
+        for (const j of joints) {
+          expect(Number.isFinite(j.x)).toBe(true);
+          expect(Number.isFinite(j.y)).toBe(true);
+        }
+      }
+      expect(metCriterionOnce, `${kind} deve atingir critério técnico no ciclo`).toBe(true);
+    }
   });
 });

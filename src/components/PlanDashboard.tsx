@@ -858,7 +858,7 @@ export function PlanDashboard({
                                     title="Ampliar guia biomecânico animado"
                                     className="group relative rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-400/60"
                                   >
-                                    <ExerciseModelSvg kind={animKind} width={144} height={106} showCaption />
+                                    <ExerciseModelSvg kind={animKind} width={162} height={108} showCaption />
                                     <span className="pointer-events-none absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-950/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300 opacity-85 transition group-hover:border-emerald-400/70 group-hover:opacity-100">
                                       <Maximize2 className="h-2.5 w-2.5" /> AMPLIAR
                                     </span>
@@ -1167,9 +1167,9 @@ export function PlanDashboard({
       >
         {activeExerciseGuide ? (
           <div className="space-y-4 text-xs">
-            <div className="flex flex-col items-center gap-4 rounded-2xl border border-slate-800 bg-slate-950/90 p-4 sm:flex-row">
-              <ExerciseModelSvg kind={activeExerciseGuide.kind} width={280} height={208} showCaption />
-              <div className="flex-1 space-y-2.5">
+            <div className="flex flex-col items-center gap-4 rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+              <ExerciseModelSvg kind={activeExerciseGuide.kind} width={356} height={235} showCaption interactive />
+              <div className="w-full space-y-2.5 border-t border-slate-800/80 pt-3">
                 <div className="flex flex-wrap gap-1.5 font-mono text-[11px] tabular-nums">
                   <span className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-bold text-emerald-300">
                     {activeExerciseGuide.exercise.sets} × {activeExerciseGuide.exercise.reps}
