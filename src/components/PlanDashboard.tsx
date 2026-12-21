@@ -33,14 +33,17 @@ import {
 import { RESTRICTION_LABELS } from '@/data/foods-taco';
 import type { FoodCategory, GeneratedPlan, ShoppingItem, WorkoutDay, WorkoutExercise } from '@/domain/types';
 import { buildTreininhoWorkbookBytes } from '@/export/xlsx-writer';
-import type { LocalChecklistsState, ProgressLogEntry } from '@/lib/storage';
+import type { LocalChecklistsState, ProgressLogEntry, WorkoutSessionRecord } from '@/lib/storage';
+import { ConsistencyHeatmap } from './ConsistencyHeatmap';
 import { LiveWorkoutModal } from './LiveWorkoutModal';
+import { MealPrepStudio } from './MealPrepStudio';
 import { NativeDialog } from './NativeDialog';
 import { NutritionStudio } from './NutritionStudio';
 import { PrintableDossier } from './PrintableDossier';
 import { ProgressJournal } from './ProgressJournal';
 import { SpotlightCard } from './SpotlightCard';
 import { TacticalTimer } from './TacticalTimer';
+import { TafScoreSimulator } from './TafScoreSimulator';
 import {
   EXERCISE_GUIDES,
   ExerciseModelSvg,
@@ -55,9 +58,12 @@ interface PlanDashboardProps {
   plan: GeneratedPlan;
   checklists: LocalChecklistsState;
   logs: ProgressLogEntry[];
+  sessions: WorkoutSessionRecord[];
   onUpdateChecklists: (updater: (prev: LocalChecklistsState) => LocalChecklistsState) => void;
   onAddLog: (entry: Omit<ProgressLogEntry, 'id'>) => void;
   onDeleteLog: (id: string) => void;
+  onLogWorkoutSession: (day: WorkoutDay) => void;
+  onDeleteWorkoutSession: (id: string) => void;
   onSyncLogToProfile: (entry: ProgressLogEntry) => void;
   onEditProfile: () => void;
   onSwapFood: (mealId: string, itemIndex: number, newFoodId: string) => void;
@@ -134,9 +140,12 @@ export function PlanDashboard({
   plan,
   checklists,
   logs,
+  sessions,
   onUpdateChecklists,
   onAddLog,
   onDeleteLog,
+  onLogWorkoutSession,
+  onDeleteWorkoutSession,
   onSyncLogToProfile,
   onEditProfile,
   onSwapFood,
@@ -691,6 +700,11 @@ export function PlanDashboard({
                 </section>
               ) : null}
 
+              {/* SIMULADOR DE NOTA COMPOSTA TAF (0..5 pts + ROI) */}
+              {tafAssessment ? (
+                <TafScoreSimulator key={`score_${profileSyncKey}`} taf={tafAssessment} />
+              ) : null}
+
               {/* SIMULADOR "E SE..." */}
               <WhatIfSimulator key={`whatif_${profileSyncKey}`} plan={plan} />
 
@@ -1171,9 +1185,15 @@ export function PlanDashboard({
             </div>
           ) : null}
 
-          {/* ================= ABA 5: DIÁRIO DE EVOLUÇÃO & SIMULADOS ================= */}
+          {/* ================= ABA 5: DIÁRIO DE EVOLUÇÃO, CONSTÂNCIA & SIMULADOS ================= */}
           {tab === 'evolucao' ? (
-            <div key="tab-evolucao" className="animate-panel-in">
+            <div key="tab-evolucao" className="animate-panel-in space-y-6">
+              <ConsistencyHeatmap
+                sessions={sessions}
+                workoutDays={workout.days}
+                onLogQuickSession={onLogWorkoutSession}
+                onDeleteSession={onDeleteWorkoutSession}
+              />
               <ProgressJournal
                 key={`journal_${profileSyncKey}`}
                 plan={plan}
@@ -1185,9 +1205,10 @@ export function PlanDashboard({
             </div>
           ) : null}
 
-          {/* ================= ABA 6: LISTA DE COMPRAS ================= */}
+          {/* ================= ABA 6: LISTA DE COMPRAS & PREP DE DOMINGO ================= */}
           {tab === 'compras' ? (
-            <section key="tab-compras" className="animate-panel-in surface-card rounded-3xl p-6">
+            <div key="tab-compras" className="animate-panel-in space-y-6">
+              <section className="surface-card rounded-3xl p-6">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
                   <h2 className="text-lg font-extrabold text-white">Lista de Compras Semanal (7 dias)</h2>
@@ -1256,7 +1277,14 @@ export function PlanDashboard({
                   </div>
                 ))}
               </div>
-            </section>
+              </section>
+
+              <MealPrepStudio
+                nutrition={nutrition}
+                userName={profile.name}
+                variant={activeMenuVariant}
+              />
+            </div>
           ) : null}
         </div>
       </div>
@@ -1397,6 +1425,7 @@ export function PlanDashboard({
             exerciseLoads: { ...prev.exerciseLoads, [checkKey]: loadText },
           }))
         }
+        onSessionComplete={onLogWorkoutSession}
       />
 
       {/* VERSÃO IMPRESSÃO NATIVA A4 */}

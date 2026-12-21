@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FOODS_TACO_DB, isFoodAllowed } from '@/data/foods-taco';
+import { buildWeeklyMealPrepGuide } from '@/domain/meal-prep';
 import {
   addMealItem,
   blockFoodAndReplace,
@@ -18,10 +19,11 @@ import {
 } from '@/domain/physiology';
 import { DEFAULT_USER_PROFILE, generateCompletePlan } from '@/domain/plan-generator';
 import { evaluateTafReadiness } from '@/domain/taf-catalog';
+import { computeTafCompositeScore } from '@/domain/taf-scoring';
 import type { DietaryRestriction, UserProfile } from '@/domain/types';
 import { EXERCISE_CYCLE_MS, solveExerciseFrame, type ExerciseAnimKind } from '@/components/biomechanics-rig';
 import { buildTreininhoWorkbookBytes } from '@/export/xlsx-writer';
-import { buildNutritionSignature, parseBackupJson } from '@/lib/storage';
+import { buildNutritionSignature, computeConsistencyStats, parseBackupJson } from '@/lib/storage';
 
 describe('Treininho Core — Fisiologia & Guardrails de Segurança', () => {
   it('calcula IMC, TMB Mifflin-St Jeor, Zonas FC e VO2 Cooper corretamente', () => {
@@ -420,5 +422,79 @@ describe('Treininho Core — Aversões Livres & Exportação Excel 5 Abas (P1)',
     expect(decoded).toContain('(Subst.)');
     expect(decoded).toContain('[X]');
     expect(decoded).toContain('Simulado pista 400m');
+  });
+});
+
+describe('Treininho v3.0 — Nota Composta TAF, Prep de Domingo & Constância 84d', () => {
+  it('calcula nota composta PRF (corte 3,0), detecta eliminação (<2,0) e sugere ROI tático', () => {
+    const profile: UserProfile = {
+      ...DEFAULT_USER_PROFILE,
+      mode: 'taf',
+      tafExam: 'prf',
+      sex: 'masculino',
+      tafCurrentScores: {
+        barra_dinamica: 7,
+        impulsao_cm: 225,
+        abdominal_1min: 46,
+        corrida_12min_m: 2500,
+      },
+    };
+    const taf = evaluateTafReadiness(profile);
+    expect(taf).not.toBeNull();
+    const strong = computeTafCompositeScore(taf!);
+    expect(strong.requiredAverage).toBe(3.0);
+    expect(strong.approved).toBe(true);
+    expect(strong.compositeAverage).toBeGreaterThanOrEqual(3.5);
+    expect(strong.bestRoiTip.length).toBeGreaterThan(15);
+
+    // Se zerar/ficar abaixo do mínimo em 1 prova, deve reprovar mesmo com média alta
+    const failedOne = computeTafCompositeScore(taf!, { barra_dinamica: 1 });
+    expect(failedOne.approved).toBe(false);
+    expect(failedOne.eliminatedCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it('gera roteiro Prep de Domingo com estações, orçamento positivo e zero alérgenos', () => {
+    const profile: UserProfile = {
+      ...DEFAULT_USER_PROFILE,
+      restrictions: ['lactose', 'peixe'],
+    };
+    const plan = generateCompletePlan(profile);
+    const prep = buildWeeklyMealPrepGuide(plan.nutrition, 'A');
+    expect(prep.stations.length).toBeGreaterThanOrEqual(2);
+    expect(prep.totalPrepMinutes).toBeGreaterThan(0);
+    expect(prep.estimatedWeeklyBrl).toBeGreaterThan(40);
+    expect(prep.estimatedMonthlyBrl).toBeGreaterThan(prep.estimatedWeeklyBrl);
+
+    const foodMap = new Map(FOODS_TACO_DB.map((f) => [f.id, f]));
+    for (const st of prep.stations) {
+      for (const it of st.items) {
+        expect(isFoodAllowed(foodMap.get(it.foodId)!, ['lactose', 'peixe'])).toBe(true);
+      }
+    }
+  });
+
+  it('calcula Heatmap de 84 dias, streak atual e restaura workoutSessions no backup JSON', () => {
+    const refIso = '2026-12-21T12:00:00.000Z';
+    const sessions = [
+      { id: 's1', dateKey: '2026-12-21', dayLabel: 'Treino 1', title: 'Força', durationMin: 50, completedCount: 6, totalCount: 6, completedAtIso: refIso },
+      { id: 's2', dateKey: '2026-12-20', dayLabel: 'Treino 2', title: 'Cooper', durationMin: 45, completedCount: 5, totalCount: 5, completedAtIso: refIso },
+      { id: 's3', dateKey: '2026-12-19', dayLabel: 'Treino 3', title: 'Pernas', durationMin: 55, completedCount: 6, totalCount: 6, completedAtIso: refIso },
+    ];
+    const stats = computeConsistencyStats(sessions, refIso);
+    expect(stats.cells84d).toHaveLength(84);
+    expect(stats.currentStreakDays).toBe(3);
+    expect(stats.bestStreakDays).toBe(3);
+    expect(stats.totalMinutes).toBe(150);
+
+    const parsed = parseBackupJson(
+      JSON.stringify({
+        currentProfile: DEFAULT_USER_PROFILE,
+        workoutSessions: sessions,
+      })
+    );
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.workoutSessions).toHaveLength(3);
+    }
   });
 });

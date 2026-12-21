@@ -23,6 +23,7 @@ interface LiveWorkoutModalProps {
   onClose: () => void;
   onMarkExerciseDone: (checkKey: string, done: boolean) => void;
   onUpdateLoad: (checkKey: string, loadText: string) => void;
+  onSessionComplete?: (day: WorkoutDay) => void;
 }
 
 function parseSets(setsStr: string): number {
@@ -44,6 +45,7 @@ export function LiveWorkoutModal({
   onClose,
   onMarkExerciseDone,
   onUpdateLoad,
+  onSessionComplete,
 }: LiveWorkoutModalProps) {
   const [exIdx, setExIdx] = useState(0);
   const [completedSets, setCompletedSets] = useState(0);
@@ -160,6 +162,7 @@ export function LiveWorkoutModal({
         setCompletedSets(totalSets);
         skipRest();
         setFinishedSession(true);
+        onSessionComplete?.(day);
         playBeep(1046, 420);
       }
     } else {

@@ -12,6 +12,35 @@ const STORAGE_KEY_SAVED = 'treininho:v1:saved_profiles';
 const STORAGE_KEY_LOGS = 'treininho:v1:progress_logs';
 const STORAGE_KEY_CHECKLISTS = 'treininho:v1:checklists';
 const STORAGE_KEY_CUSTOM_NUTRITION = 'treininho:v1:custom_nutrition';
+const STORAGE_KEY_SESSIONS = 'treininho:v1:workout_sessions';
+
+export interface WorkoutSessionRecord {
+  id: string;
+  dateKey: string; // YYYY-MM-DD
+  dayLabel: string;
+  title: string;
+  durationMin: number;
+  completedCount: number;
+  totalCount: number;
+  completedAtIso: string;
+}
+
+export interface ConsistencyDayCell {
+  dateKey: string;
+  label: string;
+  count: number;
+  minutes: number;
+}
+
+export interface ConsistencyStats {
+  totalSessions: number;
+  totalMinutes: number;
+  sessionsLast28d: number;
+  activeDaysLast28d: number;
+  currentStreakDays: number;
+  bestStreakDays: number;
+  cells84d: ConsistencyDayCell[];
+}
 
 export interface SavedProfileEntry {
   id: string;
@@ -54,6 +83,7 @@ export type ImportBackupResult =
       progressLogs: ProgressLogEntry[];
       checklists: LocalChecklistsState;
       customNutrition: NutritionPlan | null;
+      workoutSessions: WorkoutSessionRecord[];
     }
   | {
       ok: false;
@@ -287,6 +317,122 @@ export function saveLocalChecklists(state: LocalChecklistsState): void {
   }
 }
 
+/** Carrega histórico de sessões de treino concluídas (para o Heatmap de Constância 84d) */
+export function loadWorkoutSessions(): WorkoutSessionRecord[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_SESSIONS);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(
+      (s): s is WorkoutSessionRecord =>
+        Boolean(s) && typeof s.id === 'string' && typeof s.dateKey === 'string' && typeof s.durationMin === 'number'
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function addWorkoutSession(
+  entry: Omit<WorkoutSessionRecord, 'id' | 'dateKey' | 'completedAtIso'> & { dateKey?: string }
+): WorkoutSessionRecord[] {
+  const existing = loadWorkoutSessions();
+  const created: WorkoutSessionRecord = {
+    ...entry,
+    id: `sess_${Date.now()}`,
+    dateKey: entry.dateKey ?? todayDateKey(),
+    completedAtIso: new Date().toISOString(),
+  };
+  const next = [created, ...existing].slice(0, 240);
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
+  return next;
+}
+
+export function deleteWorkoutSession(id: string): WorkoutSessionRecord[] {
+  const next = loadWorkoutSessions().filter((s) => s.id !== id);
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
+  return next;
+}
+
+/** Calcula Heatmap de 84 dias (12 semanas), streaks e volume acumulado */
+export function computeConsistencyStats(
+  sessions: readonly WorkoutSessionRecord[],
+  referenceDateIso?: string
+): ConsistencyStats {
+  const ref = referenceDateIso ? new Date(referenceDateIso) : new Date();
+  const refUtc = new Date(Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth(), ref.getUTCDate()));
+
+  const byDate = new Map<string, { count: number; minutes: number }>();
+  for (const s of sessions) {
+    const prev = byDate.get(s.dateKey);
+    if (prev) {
+      prev.count += 1;
+      prev.minutes += s.durationMin;
+    } else {
+      byDate.set(s.dateKey, { count: 1, minutes: s.durationMin });
+    }
+  }
+
+  const cells84d: ConsistencyDayCell[] = [];
+  let sessionsLast28d = 0;
+  let activeDaysLast28d = 0;
+
+  for (let offset = 83; offset >= 0; offset--) {
+    const d = new Date(refUtc.getTime() - offset * 86_400_000);
+    const key = d.toISOString().slice(0, 10);
+    const info = byDate.get(key) ?? { count: 0, minutes: 0 };
+    const label = `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    cells84d.push({ dateKey: key, label, count: info.count, minutes: info.minutes });
+    if (offset < 28 && info.count > 0) {
+      sessionsLast28d += info.count;
+      activeDaysLast28d += 1;
+    }
+  }
+
+  // Melhor sequência dentro dos últimos 84 dias
+  let bestStreakDays = 0;
+  let runningStreak = 0;
+  for (const c of cells84d) {
+    if (c.count > 0) {
+      runningStreak += 1;
+      if (runningStreak > bestStreakDays) bestStreakDays = runningStreak;
+    } else {
+      runningStreak = 0;
+    }
+  }
+
+  // Sequência atual (aceita hoje ainda em aberto se ontem houve treino)
+  let currentStreakDays = 0;
+  const startIdx = cells84d[cells84d.length - 1]?.count > 0 ? cells84d.length - 1 : cells84d.length - 2;
+  for (let i = startIdx; i >= 0; i--) {
+    if (cells84d[i].count > 0) currentStreakDays += 1;
+    else break;
+  }
+
+  return {
+    totalSessions: sessions.length,
+    totalMinutes: sessions.reduce((s, x) => s + x.durationMin, 0),
+    sessionsLast28d,
+    activeDaysLast28d,
+    currentStreakDays,
+    bestStreakDays,
+    cells84d,
+  };
+}
+
 /** Direito ao Esquecimento (Art. 18 LGPD): purga atômica local */
 export function purgeAllLocalData(): void {
   if (typeof window === 'undefined') return;
@@ -295,6 +441,7 @@ export function purgeAllLocalData(): void {
   window.localStorage.removeItem(STORAGE_KEY_LOGS);
   window.localStorage.removeItem(STORAGE_KEY_CHECKLISTS);
   window.localStorage.removeItem(STORAGE_KEY_CUSTOM_NUTRITION);
+  window.localStorage.removeItem(STORAGE_KEY_SESSIONS);
 }
 
 /** Portabilidade (Art. 18 LGPD): exportação JSON completa */
@@ -302,13 +449,14 @@ export function exportLocalDataJson(profile: UserProfile, customNutrition?: Nutr
   return JSON.stringify(
     {
       app: 'Treininho',
-      version: '2.1.0',
+      version: '3.0.0',
       exportedAtIso: new Date().toISOString(),
       currentProfile: profile,
       savedProfiles: loadSavedProfiles(),
       progressLogs: loadProgressLogs(),
       checklists: loadLocalChecklists(),
       customNutrition: customNutrition ?? loadCustomNutrition(profile),
+      workoutSessions: loadWorkoutSessions(),
     },
     null,
     2
@@ -386,6 +534,18 @@ export function parseBackupJson(rawJson: string): ImportBackupResult {
     ? obj.customNutrition
     : null;
 
+  const workoutSessions: WorkoutSessionRecord[] = Array.isArray(obj.workoutSessions)
+    ? obj.workoutSessions
+        .filter(
+          (s): s is WorkoutSessionRecord =>
+            Boolean(s) &&
+            typeof (s as WorkoutSessionRecord).id === 'string' &&
+            typeof (s as WorkoutSessionRecord).dateKey === 'string' &&
+            typeof (s as WorkoutSessionRecord).durationMin === 'number'
+        )
+        .slice(0, 240)
+    : [];
+
   return {
     ok: true,
     profile,
@@ -393,6 +553,7 @@ export function parseBackupJson(rawJson: string): ImportBackupResult {
     progressLogs,
     checklists,
     customNutrition,
+    workoutSessions,
   };
 }
 
@@ -407,6 +568,7 @@ export function importLocalDataJson(rawJson: string): ImportBackupResult {
       window.localStorage.setItem(STORAGE_KEY_SAVED, JSON.stringify(result.savedProfiles));
       window.localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(result.progressLogs));
       window.localStorage.setItem(STORAGE_KEY_CHECKLISTS, JSON.stringify(result.checklists));
+      window.localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(result.workoutSessions));
       if (result.customNutrition) {
         saveCustomNutrition(result.profile, result.customNutrition);
       } else {

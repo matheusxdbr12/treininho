@@ -21,12 +21,14 @@ import {
   updateMealItemGrams,
 } from '@/domain/nutrition-engine';
 import { DEFAULT_USER_PROFILE, generateCompletePlan } from '@/domain/plan-generator';
-import type { GeneratedPlan, NutritionPlan, UserProfile } from '@/domain/types';
+import type { GeneratedPlan, NutritionPlan, UserProfile, WorkoutDay } from '@/domain/types';
 import {
   addProgressLog,
+  addWorkoutSession,
   clearCustomNutrition,
   deleteProgressLog,
   deleteSavedProfile,
+  deleteWorkoutSession,
   exportLocalDataJson,
   importLocalDataJson,
   loadCustomNutrition,
@@ -34,6 +36,7 @@ import {
   loadLocalProfile,
   loadProgressLogs,
   loadSavedProfiles,
+  loadWorkoutSessions,
   purgeAllLocalData,
   saveCustomNutrition,
   saveLocalChecklists,
@@ -42,6 +45,7 @@ import {
   type LocalChecklistsState,
   type ProgressLogEntry,
   type SavedProfileEntry,
+  type WorkoutSessionRecord,
 } from '@/lib/storage';
 import { NativeDialog } from './NativeDialog';
 import { PlanDashboard } from './PlanDashboard';
@@ -64,6 +68,7 @@ export function TreininhoApp() {
   const [hasStoredProfile, setHasStoredProfile] = useState(false);
   const [savedProfiles, setSavedProfiles] = useState<SavedProfileEntry[]>([]);
   const [logs, setLogs] = useState<ProgressLogEntry[]>([]);
+  const [sessions, setSessions] = useState<WorkoutSessionRecord[]>([]);
   const [checklists, setChecklists] = useState<LocalChecklistsState>(INITIAL_CHECKLISTS);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
@@ -85,6 +90,7 @@ export function TreininhoApp() {
     }
     setSavedProfiles(loadSavedProfiles());
     setLogs(loadProgressLogs());
+    setSessions(loadWorkoutSessions());
     setChecklists(loadLocalChecklists());
 
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
@@ -166,6 +172,23 @@ export function TreininhoApp() {
     setLogs(deleteProgressLog(id));
   };
 
+  const handleLogWorkoutSession = (day: WorkoutDay) => {
+    const doneInDay = day.exercises.filter((_, i) => checklists.exercises[`${day.dayLabel}_${i}`]).length;
+    setSessions(
+      addWorkoutSession({
+        dayLabel: day.dayLabel,
+        title: day.title,
+        durationMin: day.durationMin,
+        completedCount: Math.max(doneInDay, day.exercises.length),
+        totalCount: day.exercises.length,
+      })
+    );
+  };
+
+  const handleDeleteWorkoutSession = (id: string) => {
+    setSessions(deleteWorkoutSession(id));
+  };
+
   const handleSyncLogToProfile = (entry: ProgressLogEntry) => {
     const merged: UserProfile = {
       ...profile,
@@ -228,6 +251,7 @@ export function TreininhoApp() {
       setPlan(result.customNutrition ? { ...rebuilt, nutrition: result.customNutrition } : rebuilt);
       setSavedProfiles(result.savedProfiles);
       setLogs(result.progressLogs);
+      setSessions(result.workoutSessions);
       setChecklists(result.checklists);
       setHasStoredProfile(true);
       setView('dashboard');
@@ -247,6 +271,7 @@ export function TreininhoApp() {
     setPlan(generateCompletePlan(DEFAULT_USER_PROFILE));
     setSavedProfiles([]);
     setLogs([]);
+    setSessions([]);
     setChecklists(INITIAL_CHECKLISTS);
     setConfirmPurge(false);
     setPrivacyOpen(false);
@@ -270,7 +295,7 @@ export function TreininhoApp() {
               <div className="flex items-center gap-1.5 text-base font-extrabold tracking-tight text-white">
                 Treininho
                 <span className="rounded bg-emerald-400/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
-                  v2.1
+                  v3.0
                 </span>
               </div>
               <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
@@ -336,9 +361,12 @@ export function TreininhoApp() {
             plan={plan}
             checklists={checklists}
             logs={logs}
+            sessions={sessions}
             onUpdateChecklists={handleUpdateChecklists}
             onAddLog={handleAddLog}
             onDeleteLog={handleDeleteLog}
+            onLogWorkoutSession={handleLogWorkoutSession}
+            onDeleteWorkoutSession={handleDeleteWorkoutSession}
             onSyncLogToProfile={handleSyncLogToProfile}
             onEditProfile={() => setView('wizard')}
             onSwapFood={handleSwapFood}
@@ -355,7 +383,7 @@ export function TreininhoApp() {
 
       <footer className="no-print mt-10 hidden border-t border-slate-800/70 py-6 text-center text-xs text-slate-500 lg:block">
         <div className="mx-auto max-w-4xl px-4">
-          <strong>Treininho v2.1</strong> · Ferramenta educacional Local-First (LGPD). Não substitui Médico,
+          <strong>Treininho v3.0</strong> · Ferramenta educacional Local-First (LGPD). Não substitui Médico,
           Profissional de Educação Física (CREF) ou Nutricionista (CRN).
         </div>
       </footer>
