@@ -15,18 +15,32 @@ import { swapMealItem } from '@/domain/nutrition-engine';
 import { DEFAULT_USER_PROFILE, generateCompletePlan } from '@/domain/plan-generator';
 import type { GeneratedPlan, UserProfile } from '@/domain/types';
 import {
+  addProgressLog,
+  deleteProgressLog,
   deleteSavedProfile,
   exportLocalDataJson,
+  loadLocalChecklists,
   loadLocalProfile,
+  loadProgressLogs,
   loadSavedProfiles,
   purgeAllLocalData,
+  saveLocalChecklists,
   saveLocalProfile,
   saveProfileSnapshot,
+  type LocalChecklistsState,
+  type ProgressLogEntry,
   type SavedProfileEntry,
 } from '@/lib/storage';
 import { NativeDialog } from './NativeDialog';
 import { PlanDashboard } from './PlanDashboard';
 import { ProfileWizard } from './ProfileWizard';
+
+const INITIAL_CHECKLISTS: LocalChecklistsState = {
+  exercises: {},
+  shopping: {},
+  waterDateKey: '',
+  waterMl: 0,
+};
 
 export function TreininhoApp() {
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_USER_PROFILE);
@@ -34,6 +48,8 @@ export function TreininhoApp() {
   const [view, setView] = useState<'wizard' | 'dashboard'>('wizard');
   const [hasStoredProfile, setHasStoredProfile] = useState(false);
   const [savedProfiles, setSavedProfiles] = useState<SavedProfileEntry[]>([]);
+  const [logs, setLogs] = useState<ProgressLogEntry[]>([]);
+  const [checklists, setChecklists] = useState<LocalChecklistsState>(INITIAL_CHECKLISTS);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
   const [confirmPurge, setConfirmPurge] = useState(false);
@@ -49,8 +65,9 @@ export function TreininhoApp() {
       setView('dashboard');
     }
     setSavedProfiles(loadSavedProfiles());
+    setLogs(loadProgressLogs());
+    setChecklists(loadLocalChecklists());
 
-    // Service Worker PWA seguro apenas em produção
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
@@ -71,18 +88,49 @@ export function TreininhoApp() {
     }));
   };
 
+  const handleUpdateChecklists = (updater: (prev: LocalChecklistsState) => LocalChecklistsState) => {
+    setChecklists((prev) => {
+      const next = updater(prev);
+      saveLocalChecklists(next);
+      return next;
+    });
+  };
+
+  const handleAddLog = (entry: Omit<ProgressLogEntry, 'id'>) => {
+    setLogs(addProgressLog(entry));
+  };
+
+  const handleDeleteLog = (id: string) => {
+    setLogs(deleteProgressLog(id));
+  };
+
+  const handleSyncLogToProfile = (entry: ProgressLogEntry) => {
+    const merged: UserProfile = {
+      ...profile,
+      weightKg: entry.weightKg,
+      tafCurrentScores: {
+        ...profile.tafCurrentScores,
+        ...entry.scores,
+      },
+    };
+    setProfile(merged);
+    saveLocalProfile(merged);
+    setHasStoredProfile(true);
+    setPlan(generateCompletePlan(merged));
+  };
+
   const handleSaveSnapshot = () => {
     const label =
       snapshotLabel.trim() ||
       `${profile.name} (${profile.mode === 'taf' ? profile.tafExam.toUpperCase() : profile.healthGoal})`;
-    const next = saveProfileSnapshot(label, profile);
-    setSavedProfiles(next);
+    setSavedProfiles(saveProfileSnapshot(label, profile));
     setSnapshotLabel('');
   };
 
   const handleLoadSnapshot = (entry: SavedProfileEntry) => {
     setProfile(entry.profile);
     saveLocalProfile(entry.profile);
+    setHasStoredProfile(true);
     setPlan(generateCompletePlan(entry.profile));
     setView('dashboard');
     setPrivacyOpen(false);
@@ -105,6 +153,8 @@ export function TreininhoApp() {
     setHasStoredProfile(false);
     setPlan(generateCompletePlan(DEFAULT_USER_PROFILE));
     setSavedProfiles([]);
+    setLogs([]);
+    setChecklists(INITIAL_CHECKLISTS);
     setConfirmPurge(false);
     setPrivacyOpen(false);
     setView('wizard');
@@ -112,20 +162,25 @@ export function TreininhoApp() {
 
   return (
     <div className="bg-kinetic-mesh min-h-screen text-slate-100">
-      {/* TOPBAR CLEAN */}
+      {/* TOPBAR */}
       <header className="no-print sticky top-0 z-20 border-b border-white/[0.06] bg-[#060911]/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={() => setView('dashboard')}
-            className="flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-lg"
+            className="flex items-center gap-2.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 text-slate-950 shadow-md shadow-emerald-500/20">
-              <Activity className="h-5 w-5" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-teal-400 to-sky-500 text-slate-950 shadow-lg shadow-emerald-500/20">
+              <Activity className="h-5 w-5 stroke-[2.5]" />
             </span>
             <div>
-              <div className="text-base font-extrabold tracking-tight text-white">Treininho</div>
-              <div className="font-mono text-[10px] uppercase tracking-wider text-emerald-400">
+              <div className="flex items-center gap-1.5 text-base font-extrabold tracking-tight text-white">
+                Treininho
+                <span className="rounded bg-emerald-400/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
+                  v2.0
+                </span>
+              </div>
+              <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
                 TAF · Saúde · Nutrição Local-First
               </div>
             </div>
@@ -136,7 +191,7 @@ export function TreininhoApp() {
               <button
                 type="button"
                 onClick={() => setView('dashboard')}
-                className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20"
+                className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25"
               >
                 Ver Exemplo Pronto
               </button>
@@ -144,7 +199,7 @@ export function TreininhoApp() {
             <button
               type="button"
               onClick={() => setPrivacyOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-700 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-700 hover:text-white"
             >
               <Lock className="h-3.5 w-3.5 text-emerald-400" />
               <span className="hidden sm:inline">Perfis &amp; LGPD</span>
@@ -152,7 +207,7 @@ export function TreininhoApp() {
             <button
               type="button"
               onClick={() => setLegalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-700 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-700 hover:text-white"
             >
               <Scale className="h-3.5 w-3.5 text-amber-400" />
               <span className="hidden sm:inline">CREF / CRN</span>
@@ -162,19 +217,19 @@ export function TreininhoApp() {
       </header>
 
       {/* CONTEÚDO PRINCIPAL */}
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         {view === 'wizard' ? (
           <div className="no-print space-y-6">
             <div className="mx-auto max-w-3xl text-center">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] font-bold text-emerald-300">
-                <ShieldCheck className="h-3.5 w-3.5" /> 100% OFFLINE · ZERO ALÉRGENOS · EXCEL + PDF A4
+                <ShieldCheck className="h-3.5 w-3.5" /> OFFLINE-FIRST · ZERO ALÉRGENOS · EXCEL + PDF + CRONÔMETRO
               </span>
               <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl text-balance">
                 Monte seu plano de treino e alimentação em 4 passos
               </h1>
               <p className="mt-2 text-sm text-slate-400 text-pretty">
                 Calibrado para editais de <strong>PF, PRF, PM, PC</strong> ou metas de{' '}
-                <strong>Força, Emagrecimento e VO2 Máx</strong>, respeitando cada restrição alimentar.
+                <strong>Força, Emagrecimento e VO2 Máx</strong>, com telemetria ao vivo e filtro rígido de restrições.
               </p>
             </div>
             <ProfileWizard
@@ -186,17 +241,22 @@ export function TreininhoApp() {
         ) : (
           <PlanDashboard
             plan={plan}
+            checklists={checklists}
+            logs={logs}
+            onUpdateChecklists={handleUpdateChecklists}
+            onAddLog={handleAddLog}
+            onDeleteLog={handleDeleteLog}
+            onSyncLogToProfile={handleSyncLogToProfile}
             onEditProfile={() => setView('wizard')}
             onSwapFood={handleSwapFood}
           />
         )}
       </main>
 
-      {/* RODAPÉ DISCRETO */}
-      <footer className="no-print mt-12 border-t border-slate-800/70 py-6 text-center text-xs text-slate-500">
+      <footer className="no-print mt-10 hidden border-t border-slate-800/70 py-6 text-center text-xs text-slate-500 lg:block">
         <div className="mx-auto max-w-4xl px-4">
-          <strong>Treininho</strong> · Ferramenta educacional Local-First (LGPD). Não substitui Médico, Profissional de
-          Educação Física (CREF) ou Nutricionista (CRN).
+          <strong>Treininho v2.0</strong> · Ferramenta educacional Local-First (LGPD). Não substitui Médico,
+          Profissional de Educação Física (CREF) ou Nutricionista (CRN).
         </div>
       </footer>
 
@@ -208,10 +268,9 @@ export function TreininhoApp() {
           setConfirmPurge(false);
         }}
         title="Perfis Salvos & Privacidade (LGPD)"
-        subtitle="Seus dados ficam gravados apenas neste navegador — zero envio para nuvem."
+        subtitle="Perfis, diário de simulados e checklists ficam gravados apenas neste aparelho."
       >
         <div className="space-y-5 text-xs">
-          {/* Salvar perfil atual */}
           <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
             <p className="font-bold text-white">Salvar plano atual como perfil rápido</p>
             <div className="mt-2.5 flex gap-2">
@@ -225,14 +284,13 @@ export function TreininhoApp() {
               <button
                 type="button"
                 onClick={handleSaveSnapshot}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 font-bold text-slate-950 hover:bg-emerald-400"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-400 px-3.5 py-2 font-bold text-slate-950 hover:bg-emerald-300"
               >
                 <Save className="h-3.5 w-3.5" /> Salvar
               </button>
             </div>
           </div>
 
-          {/* Lista de perfis salvos */}
           {savedProfiles.length > 0 ? (
             <div className="space-y-2">
               <p className="font-bold text-slate-300">Perfis salvos localmente:</p>
@@ -272,7 +330,6 @@ export function TreininhoApp() {
             </div>
           ) : null}
 
-          {/* Portabilidade & Esquecimento (Art. 18 LGPD) */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4">
             <button
               type="button"
@@ -323,8 +380,8 @@ export function TreininhoApp() {
         <div className="space-y-3 text-xs leading-relaxed text-slate-300">
           <p>
             O <strong>Treininho</strong> é uma ferramenta <strong>educacional e informativa</strong> voltada à
-            organização de rotinas, simulação de índices públicos de TAF e referência nutricional baseada na Tabela
-            TACO/IBGE.
+            organização de rotinas, simulação de índices públicos de TAF, cronometragem de treinos e referência
+            nutricional baseada na Tabela TACO/IBGE.
           </p>
           <p>
             <strong>Não substitui acompanhamento profissional:</strong> antes de iniciar treinos de moderada/alta
@@ -333,8 +390,9 @@ export function TreininhoApp() {
             obrigatório para gestantes, menores de 18 anos, condições crônicas ou alergias severas.
           </p>
           <p>
-            <strong>Privacidade (LGPD):</strong> nenhum dado corporal, resposta do PAR-Q ou restrição alimentar sai do
-            seu dispositivo. Você possui controle total de exportação e eliminação em &ldquo;Perfis &amp; LGPD&rdquo;.
+            <strong>Privacidade (LGPD):</strong> nenhum dado corporal, resposta do PAR-Q, log de simulado ou restrição
+            alimentar sai do seu dispositivo. Você possui controle total de exportação e eliminação em &ldquo;Perfis
+            &amp; LGPD&rdquo;.
           </p>
         </div>
       </NativeDialog>
