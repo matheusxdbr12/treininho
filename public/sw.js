@@ -1,7 +1,14 @@
 // Service Worker seguro (PWA Offline-First)
 // Cacheia somente o shell HTML estático e assets imutáveis — nunca dados sensíveis do usuário.
-const CACHE_NAME = 'treininho-static-v2';
-const PRECACHE_URLS = ['/', '/manifest.webmanifest', '/icon.svg'];
+const CACHE_NAME = 'treininho-static-v3';
+const PRECACHE_URLS = [
+  '/',
+  '/manifest.webmanifest',
+  '/icon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/apple-touch-icon.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
