@@ -1,25 +1,31 @@
-# MASTER.md — Design System do Treininho
+# MASTER.md — Design System do Treininho (`v3.1 — Tactix Matte`)
 
-## 1. Arquétipo Estético: Kinetic Bento Precision (Dark-First + Print Editorial A4)
-- **Identidade:** leve, brasileiro, confiável e objetivo ("Treininho"), combinando precisão de painel esportivo com baixa fricção cognitiva (fluxo em 4 micropassos).
-- **Tema de Tela:** Dark Glass limpo (`#090d16` / `#111827`) com opção de impressão/PDF A4 em tema **Editorial Claro de Alta Legibilidade** (`#ffffff` / `#0f172a`) via `@media print`.
+## 1. Arquétipo Estético: Tactix Matte (Instrumento Esportivo de Precisão)
+- **Referências de Materialidade:** Garmin Tactix, Whoop, Strava Dark, Braun / Teenage Engineering.
+- **Identidade:** seca, precisa, esportiva e autoral — **zero cara de template de IA**.
+- **Tema de Tela:** Carbono/Asfalto fosco (`#09090B` / `#111114`) com bordas finas `1px` (`#222228`) e modo de impressão/PDF A4 em **Editorial Claro de Alta Legibilidade** (`#FFFFFF` / `#09090B`) via `@media print`.
 
-## 2. Paleta Cromática Semântica (60-30-10)
-- **60% Base/Canvas:** `#090d16` (obsidian profundo) e `#0f1623` (superfície primária).
-- **30% Estrutura/Cards:** `#151e2e` com bordas sutis `rgba(255,255,255,0.08)` e tipografia `#f8fafc` (primária) / `#94a3b8` (secundária).
-- **10% Acento & Semáforo TAF:**
-  - **Esmeralda Performance (`#10b981`):** CTA principal, status **Apto**, metas atingidas.
-  - **Âmbar Atenção (`#f59e0b`):** status **Em Evolução**, alertas PAR-Q moderados, modo TAF em destaque.
-  - **Coral Crítico (`#f43f5e`):** status **Déficit Crítico**, restrições rígidas de alergia, avisos de segurança.
-  - **Ciano Telemetria (`#38bdf8`):** indicadores de VO2 Max, hidratação e zonas cardíacas.
+## 2. Paleta Cromática Funcional (Carbono + 1 Cor de Assinatura)
+- **Base / Canvas:** `#09090B` (asfalto puro — **proibido azul `slate-950`**).
+- **Superfícies Foscas:** `#111114` (`.surface-card`) e `#141418` (`.surface-elevated`), bordas `1px solid #222228` / `#27272F`.
+- **Assinatura Principal Única — Laranja Cronômetro (`#FF5500` / hover `#FF6A1F`):**
+  - Usada exclusivamente para o CTA principal (*Iniciar Treino de Hoje*), aba ativa, barra de progresso primária, monograma `T`, destaques musculares IK e gráficos principais.
+- **Cores Semânticas Reservadas (APENAS quando representam status real):**
+  - **Verde (`#22C55E`):** Apto no TAF, exercício concluído, meta atingida, critério biomecânico válido (`✓`).
+  - **Âmbar (`#F59E0B`):** Em Evolução, atenção moderada.
+  - **Vermelho (`#EF4444`):** Déficit Crítico / Prova eliminatória (`< 2,0`), Alerta PAR-Q, bloqueio de alérgeno.
+- **Texto:** Branco giz (`#F4F4F5`), secundário (`#A1A1AA`), rótulos técnicos (`#71717A`).
 
-## 3. Tipografia & Espaçamento (Sistema 8pt)
-- **UI & Headings:** `Inter` / `system-ui, -apple-system, sans-serif` com `font-variant-numeric: tabular-nums` em todas as métricas (kcal, gramas, metros, repetições, tempos).
-- **Dados Técnicos / Editais:** `JetBrains Mono` / `ui-monospace, monospace` para badges de edital, zonas de FC e código de série.
-- **Escala 8pt:** `4px`, `8px`, `16px`, `24px`, `32px`, `48px`. Cards com `rounded-2xl` (`16px`), padding `20px–24px`.
+## 3. Tipografia de Placar Esportivo
+- **Display / Placar / Títulos:** `Barlow Condensed` (600, 700, 800 — `.font-display`) para títulos em caixa alta e números KPI de alto impacto.
+- **Corpo / UI:** `Inter` com `font-variant-numeric: tabular-nums` em todas as métricas.
+- **Telemetria / Código / Tabelas:** `IBM Plex Mono` para zonas de FC, ritmos Cooper, metas e códigos de série.
+- **Geometria:** cantos técnicos `rounded-lg` (`8px`) e `rounded-xl` (`12px`) em painéis; evitar `rounded-3xl` excessivo.
 
-## 4. Guardrails & Anti-Patterns Proibidos
-- Proibido formulário gigante em página única (sempre Wizard em 4 etapas claras com progresso visível).
-- Proibido `alert()` / `confirm()` nativo — usar `<dialog>` nativo acessível.
-- Proibido misturar alergias/intolerâncias com preferências visuais sem selo distinto.
-- Proibido poluir o layout de impressão A4 com fundos escuros ou botões de UI (`print:hidden`).
+## 4. Guardrails Anti-AI Slop (Regras Obrigatórias)
+- **Proibido** usar orbes neon borrados (`blur-3xl`), gradientes arco-íris em botões ou `backdrop-blur` excessivo em cards internos.
+- **Proibido** usar o ícone `Sparkles` (✨) ou badges promocionais longos em caixa alta.
+- **Proibido** formulário gigante em página única (manter Wizard em 4 etapas claras com telemetria ao vivo).
+- **Proibido** `alert()` / `confirm()` nativo — usar `<dialog closedby="any">` acessível (MWG: `dialog`, `light-dismiss-a-dialog`).
+- **Obrigatório** manter `@source "../";` e regras customizadas dentro de `@layer base` / `@layer components` no `globals.css` (Tailwind v4).
+- **Proibido** poluir a impressão A4 com fundos escuros ou controles interativos (`.no-print`).
