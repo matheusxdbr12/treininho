@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   Download,
@@ -9,6 +9,7 @@ import {
   Scale,
   ShieldCheck,
   Trash2,
+  Upload,
   UserCheck,
 } from 'lucide-react';
 import {
@@ -19,17 +20,21 @@ import {
   updateMealItemGrams,
 } from '@/domain/nutrition-engine';
 import { DEFAULT_USER_PROFILE, generateCompletePlan } from '@/domain/plan-generator';
-import type { GeneratedPlan, UserProfile } from '@/domain/types';
+import type { GeneratedPlan, NutritionPlan, UserProfile } from '@/domain/types';
 import {
   addProgressLog,
+  clearCustomNutrition,
   deleteProgressLog,
   deleteSavedProfile,
   exportLocalDataJson,
+  importLocalDataJson,
+  loadCustomNutrition,
   loadLocalChecklists,
   loadLocalProfile,
   loadProgressLogs,
   loadSavedProfiles,
   purgeAllLocalData,
+  saveCustomNutrition,
   saveLocalChecklists,
   saveLocalProfile,
   saveProfileSnapshot,
@@ -60,13 +65,17 @@ export function TreininhoApp() {
   const [legalOpen, setLegalOpen] = useState(false);
   const [confirmPurge, setConfirmPurge] = useState(false);
   const [snapshotLabel, setSnapshotLabel] = useState('');
+  const [backupFeedback, setBackupFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const storedRaw = window.localStorage.getItem('treininho:v1:profile');
     if (storedRaw) {
       const stored = loadLocalProfile();
+      const basePlan = generateCompletePlan(stored);
+      const customNut = loadCustomNutrition(stored);
       setProfile(stored);
-      setPlan(generateCompletePlan(stored));
+      setPlan(customNut ? { ...basePlan, nutrition: customNut } : basePlan);
       setHasStoredProfile(true);
       setView('dashboard');
     }
@@ -79,7 +88,16 @@ export function TreininhoApp() {
     }
   }, []);
 
+  const mutateNutrition = (updater: (current: NutritionPlan) => NutritionPlan) => {
+    setPlan((prev) => {
+      const nextNutrition = updater(prev.nutrition);
+      saveCustomNutrition(prev.profile, nextNutrition);
+      return { ...prev, nutrition: nextNutrition };
+    });
+  };
+
   const handleWizardComplete = (nextProfile: UserProfile) => {
+    clearCustomNutrition();
     setProfile(nextProfile);
     saveLocalProfile(nextProfile);
     setHasStoredProfile(true);
@@ -88,44 +106,30 @@ export function TreininhoApp() {
   };
 
   const handleSwapFood = (mealId: string, itemIndex: number, newFoodId: string) => {
-    setPlan((prev) => ({
-      ...prev,
-      nutrition: swapMealItem(prev.nutrition, mealId, itemIndex, newFoodId),
-    }));
+    mutateNutrition((n) => swapMealItem(n, mealId, itemIndex, newFoodId));
   };
 
   const handleUpdateFoodGrams = (mealId: string, itemIndex: number, grams: number) => {
-    setPlan((prev) => ({
-      ...prev,
-      nutrition: updateMealItemGrams(prev.nutrition, mealId, itemIndex, grams),
-    }));
+    mutateNutrition((n) => updateMealItemGrams(n, mealId, itemIndex, grams));
   };
 
   const handleAddFood = (mealId: string, foodId: string) => {
-    setPlan((prev) => ({
-      ...prev,
-      nutrition: addMealItem(prev.nutrition, mealId, foodId),
-    }));
+    mutateNutrition((n) => addMealItem(n, mealId, foodId));
   };
 
   const handleRemoveFood = (mealId: string, itemIndex: number) => {
-    setPlan((prev) => ({
-      ...prev,
-      nutrition: removeMealItem(prev.nutrition, mealId, itemIndex),
-    }));
+    mutateNutrition((n) => removeMealItem(n, mealId, itemIndex));
   };
 
   const handleRebalanceMenu = (variant: 'A' | 'B') => {
-    setPlan((prev) => ({
-      ...prev,
-      nutrition: rebalanceMenuToTarget(prev.nutrition, variant),
-    }));
+    mutateNutrition((n) => rebalanceMenuToTarget(n, variant));
   };
 
   const handleResetMenu = () => {
+    clearCustomNutrition();
     setPlan((prev) => ({
       ...prev,
-      nutrition: generateCompletePlan(profile).nutrition,
+      nutrition: generateCompletePlan(prev.profile).nutrition,
     }));
   };
 
@@ -154,6 +158,7 @@ export function TreininhoApp() {
         ...entry.scores,
       },
     };
+    clearCustomNutrition();
     setProfile(merged);
     saveLocalProfile(merged);
     setHasStoredProfile(true);
@@ -169,6 +174,7 @@ export function TreininhoApp() {
   };
 
   const handleLoadSnapshot = (entry: SavedProfileEntry) => {
+    clearCustomNutrition();
     setProfile(entry.profile);
     saveLocalProfile(entry.profile);
     setHasStoredProfile(true);
@@ -178,7 +184,7 @@ export function TreininhoApp() {
   };
 
   const handleExportJson = () => {
-    const json = exportLocalDataJson(profile);
+    const json = exportLocalDataJson(profile, plan.nutrition);
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -186,6 +192,35 @@ export function TreininhoApp() {
     a.download = `treininho-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    setBackupFeedback({ ok: true, text: 'Backup JSON completo exportado com sucesso.' });
+  };
+
+  const handleImportJsonFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const result = importLocalDataJson(text);
+      if (!result.ok) {
+        setBackupFeedback({ ok: false, text: result.error });
+        return;
+      }
+      const rebuilt = generateCompletePlan(result.profile);
+      setProfile(result.profile);
+      setPlan(result.customNutrition ? { ...rebuilt, nutrition: result.customNutrition } : rebuilt);
+      setSavedProfiles(result.savedProfiles);
+      setLogs(result.progressLogs);
+      setChecklists(result.checklists);
+      setHasStoredProfile(true);
+      setView('dashboard');
+      setBackupFeedback({
+        ok: true,
+        text: `Backup restaurado: ${result.profile.name} (${result.progressLogs.length} simulados, ${result.savedProfiles.length} perfis).`,
+      });
+    } catch {
+      setBackupFeedback({ ok: false, text: 'Falha ao ler o arquivo selecionado.' });
+    }
   };
 
   const handlePurgeAll = () => {
@@ -312,9 +347,10 @@ export function TreininhoApp() {
         onClose={() => {
           setPrivacyOpen(false);
           setConfirmPurge(false);
+          setBackupFeedback(null);
         }}
         title="Perfis Salvos & Privacidade (LGPD)"
-        subtitle="Perfis, diário de simulados e checklists ficam gravados apenas neste aparelho."
+        subtitle="Perfis, cardápio moldado, diário de simulados e checklists ficam gravados apenas neste aparelho."
       >
         <div className="space-y-5 text-xs">
           <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
@@ -376,14 +412,43 @@ export function TreininhoApp() {
             </div>
           ) : null}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4">
-            <button
-              type="button"
-              onClick={handleExportJson}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 font-semibold text-slate-200 hover:bg-slate-700"
+          {backupFeedback ? (
+            <div
+              className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                backupFeedback.ok
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
+                  : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+              }`}
             >
-              <Download className="h-3.5 w-3.5" /> Exportar Backup JSON
-            </button>
+              {backupFeedback.text}
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportJson}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 font-semibold text-slate-200 hover:bg-slate-700"
+              >
+                <Download className="h-3.5 w-3.5" /> Exportar JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => importInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 font-semibold text-sky-200 hover:bg-sky-500/25"
+              >
+                <Upload className="h-3.5 w-3.5" /> Importar JSON
+              </button>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImportJsonFile}
+                aria-label="Selecionar arquivo de backup JSON"
+                className="sr-only"
+              />
+            </div>
 
             {!confirmPurge ? (
               <button

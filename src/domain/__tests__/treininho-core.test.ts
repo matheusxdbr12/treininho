@@ -20,6 +20,7 @@ import { evaluateTafReadiness } from '@/domain/taf-catalog';
 import type { DietaryRestriction, UserProfile } from '@/domain/types';
 import { EXERCISE_CYCLE_MS, solveExerciseFrame, type ExerciseAnimKind } from '@/components/biomechanics-rig';
 import { buildTreininhoWorkbookBytes } from '@/export/xlsx-writer';
+import { buildNutritionSignature, parseBackupJson } from '@/lib/storage';
 
 describe('Treininho Core — Fisiologia & Guardrails de Segurança', () => {
   it('calcula IMC, TMB Mifflin-St Jeor, Zonas FC e VO2 Cooper corretamente', () => {
@@ -310,5 +311,60 @@ describe('Treininho Core — Motor Biomecânico IK 2D (15 Exercícios)', () => {
       }
       expect(metCriterionOnce, `${kind} deve atingir critério técnico no ciclo`).toBe(true);
     }
+  });
+});
+
+describe('Treininho Core — Persistência de Cardápio & Importação Backup LGPD (P0)', () => {
+  it('muda assinatura de nutrição quando restrições/peso mudam e valida importação JSON', () => {
+    const baseProfile: UserProfile = {
+      ...DEFAULT_USER_PROFILE,
+      restrictions: ['lactose'],
+    };
+    const sameOrderDiff: UserProfile = {
+      ...DEFAULT_USER_PROFILE,
+      restrictions: ['peixe', 'lactose'],
+    };
+    const reversedOrder: UserProfile = {
+      ...DEFAULT_USER_PROFILE,
+      restrictions: ['lactose', 'peixe'],
+    };
+
+    expect(buildNutritionSignature(sameOrderDiff)).toBe(buildNutritionSignature(reversedOrder));
+    expect(buildNutritionSignature(baseProfile)).not.toBe(buildNutritionSignature(sameOrderDiff));
+
+    // Backup válido com cardápio customizado seguro
+    const safePlan = generateCompletePlan(baseProfile);
+    const validBackup = JSON.stringify({
+      app: 'Treininho',
+      version: '2.1.0',
+      currentProfile: baseProfile,
+      savedProfiles: [],
+      progressLogs: [{ id: 'log_1', dateIso: '2026-12-21T12:00:00Z', weightKg: 78, note: 'OK', scores: {} }],
+      checklists: { exercises: { 'Treino 1_0': true }, shopping: {}, waterDateKey: '', waterMl: 500 },
+      customNutrition: safePlan.nutrition,
+    });
+    const parsedOk = parseBackupJson(validBackup);
+    expect(parsedOk.ok).toBe(true);
+    if (parsedOk.ok) {
+      expect(parsedOk.profile.name).toBe(baseProfile.name);
+      expect(parsedOk.progressLogs).toHaveLength(1);
+      expect(parsedOk.customNutrition).not.toBeNull();
+    }
+
+    // Se o backup tentar injetar um cardápio COM lactose em perfil SEM lactose, customNutrition é descartado!
+    const unrestrictedPlan = generateCompletePlan({ ...DEFAULT_USER_PROFILE, restrictions: [] });
+    const poisonedBackup = JSON.stringify({
+      currentProfile: { ...DEFAULT_USER_PROFILE, restrictions: ['lactose', 'peixe', 'ovo', 'gluten'] },
+      customNutrition: unrestrictedPlan.nutrition,
+    });
+    const parsedPoisoned = parseBackupJson(poisonedBackup);
+    expect(parsedPoisoned.ok).toBe(true);
+    if (parsedPoisoned.ok) {
+      expect(parsedPoisoned.customNutrition).toBeNull();
+    }
+
+    // JSON corrompido ou perfil inválido falha de forma controlada
+    expect(parseBackupJson('{invalido').ok).toBe(false);
+    expect(parseBackupJson(JSON.stringify({ currentProfile: { age: 3 } })).ok).toBe(false);
   });
 });

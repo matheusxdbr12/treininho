@@ -6,6 +6,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Sun,
   Timer,
   Volume2,
   VolumeX,
@@ -22,25 +23,9 @@ interface TacticalTimerProps {
   quickRestRequest?: { seconds: number; exerciseName: string; triggerId: number } | null;
 }
 
-function playBeep(freq: number, durationMs: number, enabled: boolean, type: OscillatorType = 'sine') {
-  if (!enabled || typeof window === 'undefined') return;
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.18, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationMs / 1000);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + durationMs / 1000);
-  } catch {
-    // Áudio bloqueado sem interação
-  }
+interface WakeLockSentinelLike {
+  released: boolean;
+  release: () => Promise<void>;
 }
 
 function formatClock(totalSeconds: number): string {
@@ -59,6 +44,16 @@ export function TacticalTimer({
   const [running, setRunning] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [wakeLockActive, setWakeLockActive] = useState(false);
+
+  // Singleton de AudioContext (evita vazamento e bloqueio após 6 bips no navegador)
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
+
+  // Relógio de precisão por timestamp real (0 drift mesmo em segundo plano)
+  const accumulatedMsRef = useRef(0);
+  const startedAtMsRef = useRef<number | null>(null);
+  const lastProcessedSecRef = useRef(0);
 
   // Cooper
   const [laps, setLaps] = useState(0);
@@ -77,30 +72,140 @@ export function TacticalTimer({
   const [restDuration, setRestDuration] = useState(90);
   const [restLabel, setRestLabel] = useState('Descanso entre séries');
 
+  const playBeep = useCallback(
+    (freq: number, durationMs: number, type: OscillatorType = 'sine') => {
+      if (!soundOn || typeof window === 'undefined') return;
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+          audioCtxRef.current = new AudioCtx();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        const now = ctx.currentTime;
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + durationMs / 1000);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + durationMs / 1000);
+      } catch {
+        // Áudio bloqueado antes de interação do usuário
+      }
+    },
+    [soundOn]
+  );
+
+  // Fecha o AudioContext ao desmontar o componente
+  useEffect(() => {
+    return () => {
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
+
+  // Screen Wake Lock API: mantém a tela acesa durante execução do Cooper / Isometria / HIIT
+  useEffect(() => {
+    const releaseLock = async () => {
+      if (wakeLockRef.current && !wakeLockRef.current.released) {
+        try {
+          await wakeLockRef.current.release();
+        } catch {
+          // ignore
+        }
+      }
+      wakeLockRef.current = null;
+      setWakeLockActive(false);
+    };
+
+    const requestLock = async () => {
+      if (typeof navigator === 'undefined') return;
+      const wl = (navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<WakeLockSentinelLike> } })
+        .wakeLock;
+      if (!wl) return;
+      try {
+        wakeLockRef.current = await wl.request('screen');
+        setWakeLockActive(true);
+      } catch {
+        setWakeLockActive(false);
+      }
+    };
+
+    if (running) {
+      requestLock();
+    } else {
+      releaseLock();
+    }
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && running) {
+        requestLock();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      releaseLock();
+    };
+  }, [running]);
+
+  const stopAndZeroRefs = useCallback(() => {
+    accumulatedMsRef.current = 0;
+    startedAtMsRef.current = null;
+    lastProcessedSecRef.current = 0;
+    isoCrossedRef.current = false;
+  }, []);
+
   // Atalho disparado de um card de exercício
   useEffect(() => {
     if (!quickRestRequest) return;
+    stopAndZeroRefs();
     setMode('descanso');
     setRestDuration(quickRestRequest.seconds);
     setRestLabel(quickRestRequest.exerciseName);
     setElapsedSec(0);
+    startedAtMsRef.current = Date.now();
     setRunning(true);
-    playBeep(740, 140, soundOn);
-  }, [quickRestRequest, soundOn]);
+    playBeep(740, 140);
+  }, [quickRestRequest, playBeep, stopAndZeroRefs]);
 
   const resetTimer = useCallback(() => {
     setRunning(false);
+    stopAndZeroRefs();
     setElapsedSec(0);
     setLaps(0);
-    isoCrossedRef.current = false;
-  }, []);
+  }, [stopAndZeroRefs]);
 
   const switchMode = (next: TimerMode) => {
     setMode(next);
     setRunning(false);
+    stopAndZeroRefs();
     setElapsedSec(0);
     setLaps(0);
-    isoCrossedRef.current = false;
+  };
+
+  const toggleRunning = () => {
+    if (running) {
+      if (startedAtMsRef.current !== null) {
+        accumulatedMsRef.current += Date.now() - startedAtMsRef.current;
+        startedAtMsRef.current = null;
+      }
+      setRunning(false);
+    } else {
+      playBeep(740, 120);
+      startedAtMsRef.current = Date.now();
+      setRunning(true);
+    }
   };
 
   // Cálculo do estado HIIT atual
@@ -112,52 +217,79 @@ export function TacticalTimer({
   const hiitPhaseRemaining =
     hiitPhase === 'work' ? hiitWorkSec - hiitInCycle : hiitCycleSec - hiitInCycle;
 
+  // Loop de alta precisão via timestamp real (200ms polling sem drift)
   useEffect(() => {
     if (!running) return;
-    const id = window.setInterval(() => {
-      setElapsedSec((prev) => {
-        const next = prev + 1;
+    if (startedAtMsRef.current === null) {
+      startedAtMsRef.current = Date.now();
+    }
 
-        if (mode === 'cooper') {
-          if (next === 360) playBeep(880, 260, soundOn); // Metade da prova (6 min)
-          if (next > 0 && next < 720 && next % targetLapSec === 0) {
-            playBeep(660, 180, soundOn, 'triangle'); // Pace de volta 400m
-          }
-          if (next >= 720) {
-            playBeep(1046, 500, soundOn);
-            setRunning(false);
-            return 720;
-          }
-        } else if (mode === 'isometria') {
-          if (next >= isoGoal && !isoCrossedRef.current) {
-            isoCrossedRef.current = true;
-            playBeep(987, 320, soundOn);
-          }
-        } else if (mode === 'descanso') {
-          const rem = restDuration - next;
-          if (rem === 3 || rem === 2 || rem === 1) playBeep(520, 90, soundOn);
-          if (next >= restDuration) {
-            playBeep(987, 420, soundOn);
-            setRunning(false);
-            return restDuration;
-          }
-        } else if (mode === 'hiit') {
-          const inC = next % hiitCycleSec;
-          if (inC === hiitWorkSec || inC === 0) {
-            playBeep(inC === 0 ? 920 : 520, 280, soundOn);
-          }
-          if (next >= hiitTotalSec) {
-            playBeep(1046, 500, soundOn);
-            setRunning(false);
-            return hiitTotalSec;
-          }
+    const syncClock = () => {
+      if (startedAtMsRef.current === null) return;
+      const totalMs = accumulatedMsRef.current + (Date.now() - startedAtMsRef.current);
+      const currentSec = Math.floor(totalMs / 1000);
+      if (currentSec <= lastProcessedSecRef.current) return;
+
+      const prevSec = lastProcessedSecRef.current;
+      lastProcessedSecRef.current = currentSec;
+
+      if (mode === 'cooper') {
+        if (prevSec < 360 && currentSec >= 360) playBeep(880, 260);
+        if (
+          currentSec > 0 &&
+          currentSec < 720 &&
+          Math.floor(prevSec / targetLapSec) < Math.floor(currentSec / targetLapSec)
+        ) {
+          playBeep(660, 180, 'triangle');
         }
+        if (currentSec >= 720) {
+          playBeep(1046, 500);
+          accumulatedMsRef.current = 720_000;
+          startedAtMsRef.current = null;
+          setElapsedSec(720);
+          setRunning(false);
+          return;
+        }
+      } else if (mode === 'isometria') {
+        if (currentSec >= isoGoal && !isoCrossedRef.current) {
+          isoCrossedRef.current = true;
+          playBeep(987, 320);
+        }
+      } else if (mode === 'descanso') {
+        const rem = restDuration - currentSec;
+        if (rem === 3 || rem === 2 || rem === 1) playBeep(520, 90);
+        if (currentSec >= restDuration) {
+          playBeep(987, 420);
+          accumulatedMsRef.current = restDuration * 1000;
+          startedAtMsRef.current = null;
+          setElapsedSec(restDuration);
+          setRunning(false);
+          return;
+        }
+      } else if (mode === 'hiit') {
+        const prevInC = prevSec % hiitCycleSec;
+        const currInC = currentSec % hiitCycleSec;
+        if (prevInC < hiitWorkSec && currInC >= hiitWorkSec) {
+          playBeep(520, 280);
+        } else if (Math.floor(prevSec / hiitCycleSec) < Math.floor(currentSec / hiitCycleSec) && currentSec < hiitTotalSec) {
+          playBeep(920, 280);
+        }
+        if (currentSec >= hiitTotalSec) {
+          playBeep(1046, 500);
+          accumulatedMsRef.current = hiitTotalSec * 1000;
+          startedAtMsRef.current = null;
+          setElapsedSec(hiitTotalSec);
+          setRunning(false);
+          return;
+        }
+      }
 
-        return next;
-      });
-    }, 1000);
+      setElapsedSec(currentSec);
+    };
+
+    const id = window.setInterval(syncClock, 200);
     return () => window.clearInterval(id);
-  }, [running, mode, soundOn, targetLapSec, isoGoal, restDuration, hiitCycleSec, hiitWorkSec, hiitTotalSec]);
+  }, [running, mode, playBeep, targetLapSec, isoGoal, restDuration, hiitCycleSec, hiitWorkSec, hiitTotalSec]);
 
   // Display principal & progresso
   let displayClock = formatClock(elapsedSec);
@@ -206,18 +338,25 @@ export function TacticalTimer({
           </span>
           <h2 className="mt-1 text-xl font-extrabold text-white">Cronômetro TAF, HIIT &amp; Descanso</h2>
         </div>
-        <button
-          type="button"
-          onClick={() => setSoundOn((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
-            soundOn
-              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
-              : 'border-slate-700 bg-slate-900 text-slate-400'
-          }`}
-        >
-          {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-          {soundOn ? 'Alertas Sonoros ON' : 'Silencioso'}
-        </button>
+        <div className="flex items-center gap-2">
+          {wakeLockActive ? (
+            <span className="inline-flex items-center gap-1 rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 font-mono text-[10px] font-bold text-amber-200">
+              <Sun className="h-3.5 w-3.5" /> Tela Ativa
+            </span>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setSoundOn((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+              soundOn
+                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
+                : 'border-slate-700 bg-slate-900 text-slate-400'
+            }`}
+          >
+            {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            {soundOn ? 'Alertas Sonoros ON' : 'Silencioso'}
+          </button>
+        </div>
       </div>
 
       {/* SELETOR DE MODO */}
@@ -260,14 +399,13 @@ export function TacticalTimer({
               ? '#fbbf24'
               : '#34d399';
         const animForMode: ExerciseAnimKind =
-          mode === 'cooper' ? 'run' : mode === 'isometria' ? 'pullup' : mode === 'hiit' ? 'run' : 'plank';
+          mode === 'cooper' ? 'run' : mode === 'isometria' ? 'pullup_iso' : mode === 'hiit' ? 'sprint' : 'plank';
 
         return (
           <div className="mt-5 flex flex-col items-center rounded-3xl border border-slate-800/90 bg-slate-950/90 p-6 text-center">
             <div className="flex flex-col items-center gap-6 md:flex-row md:gap-10">
               <div className="relative inline-flex items-center justify-center" style={{ width: ringSize, height: ringSize }}>
                 <svg width={ringSize} height={ringSize} viewBox={`0 0 ${ringSize} ${ringSize}`}>
-                  {/* 60 ticks cronográficos ao redor */}
                   {Array.from({ length: 60 }).map((_, i) => {
                     const angle = (i * 6 * Math.PI) / 180;
                     const isMajor = i % 5 === 0;
@@ -323,7 +461,7 @@ export function TacticalTimer({
               </div>
 
               <div className="flex flex-col items-center gap-3 md:items-start md:text-left">
-                <ExerciseModelSvg kind={animForMode} size={108} showCaption />
+                <ExerciseModelSvg kind={animForMode} width={186} height={124} showCaption />
                 <p className="max-w-xs text-xs font-semibold leading-relaxed text-slate-200">{statusText}</p>
               </div>
             </div>
@@ -332,10 +470,7 @@ export function TacticalTimer({
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                onClick={() => {
-                  if (!running) playBeep(740, 120, soundOn);
-                  setRunning((r) => !r);
-                }}
+                onClick={toggleRunning}
                 className={`inline-flex items-center gap-2 rounded-2xl px-7 py-3 text-sm font-extrabold shadow-lg transition active:scale-[0.98] ${
                   running
                     ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
@@ -352,7 +487,7 @@ export function TacticalTimer({
                   disabled={!running}
                   onClick={() => {
                     setLaps((l) => l + 1);
-                    playBeep(880, 90, soundOn);
+                    playBeep(880, 90);
                   }}
                   className="inline-flex items-center gap-2 rounded-2xl border border-sky-400/40 bg-sky-500/15 px-5 py-3 text-xs font-extrabold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-40"
                 >
@@ -383,8 +518,7 @@ export function TacticalTimer({
                 type="button"
                 onClick={() => {
                   setRestDuration(sec);
-                  setElapsedSec(0);
-                  setRunning(false);
+                  resetTimer();
                 }}
                 className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-bold ${
                   restDuration === sec
@@ -449,11 +583,14 @@ export function TacticalTimer({
         ) : null}
 
         {mode === 'cooper' ? (
-          <div className="text-slate-400">
-            Ritmo calibrado para sua meta:{' '}
-            <strong className="font-mono text-emerald-300">
-              {cooperPace ? `${cooperPace.targetPacePerKm} (${cooperPace.lap400mSec}s / 400m)` : '5:00 /km (120s / 400m)'}
-            </strong>
+          <div className="flex flex-wrap items-center gap-3 text-slate-300">
+            <span>
+              Ritmo-alvo: <strong className="font-mono text-emerald-300">{cooperPace?.targetPacePerKm ?? '5:00 /km'}</strong>
+            </span>
+            <span>·</span>
+            <span>
+              Volta 400m: <strong className="font-mono text-amber-300">{targetLapSec}s</strong>
+            </span>
           </div>
         ) : null}
       </div>

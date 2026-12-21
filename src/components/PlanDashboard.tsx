@@ -154,6 +154,7 @@ export function PlanDashboard({
   } | null>(null);
 
   const { profile, physiology, tafAssessment, workout, nutrition } = plan;
+  const profileSyncKey = `${profile.name}_${profile.mode}_${profile.tafExam}_${profile.healthGoal}_${profile.weightKg}_${profile.heightCm}_${profile.sex}`;
 
   const visibleDays =
     selectedWorkoutIdx === 'all' ? workout.days : [workout.days[selectedWorkoutIdx]].filter(Boolean);
@@ -645,7 +646,7 @@ export function PlanDashboard({
               ) : null}
 
               {/* SIMULADOR "E SE..." */}
-              <WhatIfSimulator plan={plan} />
+              <WhatIfSimulator key={`whatif_${profileSyncKey}`} plan={plan} />
 
               {/* VOLUME SEMANAL + ZONAS */}
               <div className="grid gap-6 xl:grid-cols-2">
@@ -1043,6 +1044,7 @@ export function PlanDashboard({
           {tab === 'evolucao' ? (
             <div key="tab-evolucao" className="animate-panel-in">
               <ProgressJournal
+                key={`journal_${profileSyncKey}`}
                 plan={plan}
                 logs={logs}
                 onAddLog={onAddLog}
