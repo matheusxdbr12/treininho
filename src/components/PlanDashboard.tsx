@@ -25,7 +25,6 @@ import {
   ShieldCheck,
   ShoppingCart,
   SlidersHorizontal,
-  Sparkles,
   Timer,
   TrendingUp,
   Utensils,
@@ -238,27 +237,29 @@ export function PlanDashboard({
 
   return (
     <>
-      <div className="no-print pb-20 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:pb-0">
-        {/* ================= SIDEBAR TÁTICA DESKTOP ================= */}
-        <aside className="surface-card sticky top-20 hidden flex-col gap-4 rounded-3xl border border-slate-800/90 p-4 lg:flex">
+      <div className="no-print pb-20 lg:grid lg:grid-cols-[244px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:pb-0">
+        {/* ================= SIDEBAR TÁTICA DESKTOP (TACTIX MATTE) ================= */}
+        <aside className="surface-card sticky top-20 hidden flex-col gap-4 rounded-xl p-4 lg:flex">
           {/* Card compacto do Atleta */}
-          <div className="rounded-2xl border border-slate-800/90 bg-slate-950/75 p-3.5">
+          <div className="rounded-lg border border-slate-800 bg-slate-950 p-3.5">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                {profile.mode === 'taf' ? `TAF · ${tafAssessment?.exam.shortName}` : 'SAÚDE PRO'}
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#ff5500]">
+                {profile.mode === 'taf' ? `TAF // ${tafAssessment?.exam.shortName}` : 'SAÚDE PRO'}
               </span>
               <span className="font-mono text-[10px] tabular-nums text-slate-400">{profile.weightKg} kg</span>
             </div>
-            <div className="mt-1 truncate text-sm font-extrabold text-white">{profile.name}</div>
+            <div className="font-display mt-1 truncate text-lg font-bold uppercase tracking-wide text-white">
+              {profile.name}
+            </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
               <div
                 style={{ width: `${weekProgressPct}%` }}
-                className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-300"
+                className="h-full rounded-full bg-[#ff5500] transition-all duration-300"
               />
             </div>
-            <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-500">
+            <div className="mt-1.5 flex justify-between font-mono text-[10px] text-slate-500">
               <span>Semana</span>
-              <span className="text-emerald-300">{doneExercisesCount}/{totalExercisesCount} feitos</span>
+              <span className="text-zinc-200">{doneExercisesCount}/{totalExercisesCount} feitos</span>
             </div>
           </div>
 
@@ -272,10 +273,10 @@ export function PlanDashboard({
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs font-bold transition active:scale-[0.98] ${
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-xs font-bold transition active:scale-[0.98] ${
                     active
-                      ? 'bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20'
-                      : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                      ? 'bg-[#ff5500] text-white'
+                      : 'text-slate-300 hover:bg-[#18181d] hover:text-white'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -284,8 +285,8 @@ export function PlanDashboard({
                   </span>
                   {item.badge ? (
                     <span
-                      className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
-                        active ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-slate-400'
+                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                        active ? 'bg-black/25 text-white' : 'bg-slate-800 text-slate-400'
                       }`}
                     >
                       {item.badge}
@@ -297,10 +298,10 @@ export function PlanDashboard({
           </nav>
 
           {/* Rastreador Interativo de Água Hoje */}
-          <div className="rounded-2xl border border-sky-500/25 bg-sky-500/5 p-3.5">
+          <div className="rounded-lg border border-slate-800 bg-slate-950 p-3.5">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-sky-300">
-                <Droplets className="h-3.5 w-3.5" /> Água Hoje
+              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-slate-300">
+                <Droplets className="h-3.5 w-3.5 text-sky-400" /> Água Hoje
               </span>
               <span className="font-mono text-[11px] font-extrabold tabular-nums text-white">{waterPct}%</span>
             </div>
@@ -308,10 +309,10 @@ export function PlanDashboard({
               <strong>{(checklists.waterMl / 1000).toFixed(2).replace('.', ',')} L</strong> /{' '}
               {physiology.hydrationLiters.toFixed(1).replace('.', ',')} L
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800">
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
               <div
                 style={{ width: `${waterPct}%` }}
-                className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-300"
+                className="h-full rounded-full bg-sky-400 transition-all duration-300"
               />
             </div>
             <div className="mt-2.5 flex gap-1.5">
@@ -320,7 +321,7 @@ export function PlanDashboard({
                 onClick={() =>
                   onUpdateChecklists((prev) => ({ ...prev, waterMl: Math.min(6000, prev.waterMl + 250) }))
                 }
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-sky-400/20 py-1.5 font-mono text-[11px] font-bold text-sky-200 transition hover:bg-sky-400/30"
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-md border border-slate-700 bg-slate-900 py-1.5 font-mono text-[11px] font-bold text-white transition hover:border-sky-400"
               >
                 <Plus className="h-3 w-3" /> 250 ml
               </button>
@@ -328,7 +329,7 @@ export function PlanDashboard({
                 type="button"
                 aria-label="Zerar água de hoje"
                 onClick={() => onUpdateChecklists((prev) => ({ ...prev, waterMl: 0 }))}
-                className="rounded-lg border border-slate-800 px-2 py-1.5 text-slate-500 hover:text-slate-200"
+                className="rounded-md border border-slate-800 px-2 py-1.5 text-slate-500 hover:text-slate-200"
               >
                 <RotateCcw className="h-3 w-3" />
               </button>
@@ -336,25 +337,25 @@ export function PlanDashboard({
           </div>
 
           {/* Ações Rápidas */}
-          <div className="space-y-1.5 border-t border-slate-800/80 pt-3">
+          <div className="space-y-1.5 border-t border-slate-800 pt-3">
             <button
               type="button"
               onClick={handleDownloadXlsx}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 py-2.5 text-xs font-extrabold text-slate-950 transition hover:brightness-110"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-100 py-2.5 text-xs font-extrabold text-zinc-950 transition hover:bg-white"
             >
               <FileSpreadsheet className="h-4 w-4" /> Baixar Excel (.xlsx)
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-400/35 bg-sky-500/10 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/20"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-900 py-2 text-xs font-bold text-zinc-200 transition hover:border-zinc-500"
             >
               <Printer className="h-3.5 w-3.5" /> Salvar PDF / A4
             </button>
             <button
               type="button"
               onClick={onEditProfile}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950/70 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-700 hover:text-white"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-800 bg-slate-950 py-2 text-xs font-semibold text-slate-400 transition hover:border-slate-700 hover:text-white"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" /> Editar Perfil
             </button>
@@ -363,80 +364,89 @@ export function PlanDashboard({
 
         {/* ================= CONTEÚDO PRINCIPAL ================= */}
         <div className="min-w-0 space-y-6">
-          {/* HERO COMPACTO / CINEMATOGRÁFICO COM PULSO ECG NO FUNDO + MODELO ANIMADO */}
+          {/* HERO MISSION STRIP — TACTIX MATTE (ZERO ORBES, ZERO SPARKLES) */}
           <SpotlightCard
             elevated
             backdrop={<HeroPulseBackdrop mode={profile.mode} />}
-            glowColor={profile.mode === 'taf' ? 'rgba(251, 191, 36, 0.16)' : 'rgba(16, 185, 129, 0.16)'}
-            className="bg-tactical-grid p-5 sm:p-7"
+            className="bg-tactical-grid p-5 pl-6 sm:p-7 sm:pl-8"
           >
             <div className="relative flex flex-col justify-between gap-5 md:flex-row md:items-center">
               <div className="min-w-0 flex-1 space-y-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider ${
-                      profile.mode === 'taf'
-                        ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
-                        : 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
-                    }`}
-                  >
-                    <Sparkles className="h-3 w-3" />
+                <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] uppercase tracking-[0.14em]">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[#ff5500]">
+                    <span className="h-2 w-2 rounded-full bg-[#ff5500]" />
                     {profile.mode === 'taf'
-                      ? `TAF ${tafAssessment?.exam.shortName} · ${tafAssessment?.weeksUntilExam} SEMANAS`
-                      : `SAÚDE · ${profile.healthGoal.replace('_', ' ')}`}
+                      ? `MODO TAF // ${tafAssessment?.exam.shortName} · ${tafAssessment?.weeksUntilExam} SEM`
+                      : `PROTOCOLO // ${profile.healthGoal.replace('_', ' ')}`}
                   </span>
-                  <span className="rounded-full border border-slate-700/80 bg-slate-950/80 px-3 py-1 font-mono text-[11px] tabular-nums text-slate-300">
+                  <span className="text-slate-600">|</span>
+                  <span className="tabular-nums text-slate-400">
                     {profile.heightCm} cm · {profile.weightKg} kg · IMC {physiology.bmi}
                   </span>
                 </div>
 
-                <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl text-balance">
-                  Central Tática de {profile.name}
+                <h1 className="font-display text-3xl font-extrabold uppercase tracking-wide text-white sm:text-4xl text-balance">
+                  Central Tática — {profile.name}
                 </h1>
-                <p className="max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm text-pretty">
+                <p className="max-w-2xl text-xs leading-relaxed text-slate-400 sm:text-sm text-pretty">
                   {workout.weeklySummary}
                 </p>
 
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="flex flex-wrap gap-2 pt-1.5">
+                  {workout.days[0] ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pendingDay =
+                          workout.days.find((d) =>
+                            d.exercises.some((_, i) => !checklists.exercises[`${d.dayLabel}_${i}`])
+                          ) ?? workout.days[0];
+                        setLiveDay(pendingDay);
+                      }}
+                      className="btn-tactix-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs uppercase tracking-wide"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" /> Iniciar Treino de Hoje
+                    </button>
+                  ) : null}
                   <button
                     type="button"
-                    onClick={handleDownloadXlsx}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-300 active:scale-[0.98] lg:hidden"
+                    onClick={() => setTab('timer')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-zinc-200 transition hover:border-[#ff5500]"
                   >
-                    <FileSpreadsheet className="h-4 w-4" /> Excel (.xlsx)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-100 transition hover:bg-sky-500/25 lg:hidden"
-                  >
-                    <Printer className="h-4 w-4" /> PDF A4
+                    <Timer className="h-4 w-4 text-[#ff5500]" /> Cronômetro
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowDossierPreview((v) => !v)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-900/90 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-600"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-600 hover:text-white"
                   >
-                    <Eye className="h-4 w-4" /> {showDossierPreview ? 'Ocultar Prévia A4' : 'Prévia Dossiê A4'}
+                    <Eye className="h-4 w-4" /> {showDossierPreview ? 'Ocultar A4' : 'Prévia A4'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setTab('timer')}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20"
+                    onClick={handleDownloadXlsx}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-2 text-xs font-extrabold text-zinc-950 transition hover:bg-white lg:hidden"
                   >
-                    <Timer className="h-4 w-4" /> Abrir Cronômetro
+                    <FileSpreadsheet className="h-4 w-4" /> Excel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-zinc-200 lg:hidden"
+                  >
+                    <Printer className="h-4 w-4" /> PDF
                   </button>
                   <button
                     type="button"
                     onClick={onEditProfile}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/70 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:text-white lg:hidden"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-300 lg:hidden"
                   >
                     <SlidersHorizontal className="h-4 w-4" /> Editar
                   </button>
                 </div>
               </div>
 
-              <div className="flex w-fit shrink-0 items-center gap-4 self-start rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 backdrop-blur-md md:self-center">
+              <div className="flex w-fit shrink-0 items-center gap-4 self-start rounded-xl border border-slate-800 bg-[#09090b] px-4 py-3 md:self-center">
                 <ExerciseModelSvg
                   kind={
                     profile.mode === 'taf'
@@ -472,7 +482,7 @@ export function PlanDashboard({
             </div>
 
             {physiology.parqAlert ? (
-              <div className="relative mt-4 flex items-start gap-3 rounded-2xl border border-rose-500/50 bg-rose-500/10 p-3.5 text-xs text-rose-100">
+              <div className="relative mt-4 flex items-start gap-3 rounded-lg border border-rose-500/50 bg-rose-500/10 p-3.5 text-xs text-rose-100">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
                 <div>
                   <strong>Alerta PAR-Q ativo:</strong> {physiology.parqReasons.join(' ')} Intensidade travada em nível
@@ -485,7 +495,7 @@ export function PlanDashboard({
           {/* BARRA HORIZONTAL DE ABAS PARA TABLETS / NOTEBOOKS COM ZOOM (ABA-TOP < lg) */}
           <nav
             aria-label="Navegação rápida entre seções"
-            className="surface-card flex items-center gap-1.5 overflow-x-auto rounded-2xl p-1.5 lg:hidden"
+            className="surface-card flex items-center gap-1.5 overflow-x-auto rounded-xl p-1.5 lg:hidden"
           >
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -495,10 +505,10 @@ export function PlanDashboard({
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition ${
                     active
-                      ? 'bg-emerald-400 text-slate-950 shadow-sm'
-                      : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                      ? 'bg-[#ff5500] text-white'
+                      : 'text-slate-300 hover:bg-[#18181d] hover:text-white'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -793,7 +803,7 @@ export function PlanDashboard({
                       onClick={() => setSelectedWorkoutIdx('all')}
                       className={`rounded-lg px-3 py-1 text-[11px] font-bold transition ${
                         selectedWorkoutIdx === 'all'
-                          ? 'bg-emerald-400 text-slate-950'
+                          ? 'bg-[#ff5500] text-white'
                           : 'border border-slate-700 bg-slate-900 text-slate-300 hover:text-white'
                       }`}
                     >
@@ -816,25 +826,25 @@ export function PlanDashboard({
                             setSelectedWorkoutIdx(slot.workoutIndex);
                           }
                         }}
-                        className={`flex flex-col justify-between rounded-2xl border p-3 text-left transition ${
+                        className={`flex flex-col justify-between rounded-lg border p-3 text-left transition ${
                           isSelected
-                            ? 'border-emerald-400 bg-emerald-500/20 ring-2 ring-emerald-400/40'
+                            ? 'border-[#ff5500] bg-[#ff5500]/14 ring-1 ring-[#ff5500]/60'
                             : isWorkout
-                              ? 'border-slate-700/90 bg-slate-950/80 hover:border-emerald-500/50'
+                              ? 'border-slate-800 bg-slate-950 hover:border-slate-600'
                               : slot.type === 'recuperacao'
-                                ? 'cursor-default border-sky-500/20 bg-sky-500/5 opacity-90'
-                                : 'cursor-default border-slate-800/60 bg-slate-950/40 opacity-75'
+                                ? 'cursor-default border-slate-800/80 bg-slate-950/60 opacity-85'
+                                : 'cursor-default border-slate-800/50 bg-slate-950/40 opacity-70'
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-[11px] font-extrabold text-slate-400">{slot.shortDay}</span>
+                          <span className="font-mono text-[11px] font-bold text-slate-400">{slot.shortDay}</span>
                           <span
                             className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
                               isWorkout
-                                ? 'bg-emerald-500/20 text-emerald-300'
+                                ? 'bg-[#ff5500]/15 text-[#ff7a33]'
                                 : slot.type === 'recuperacao'
-                                  ? 'bg-sky-500/20 text-sky-300'
-                                  : 'bg-slate-800 text-slate-400'
+                                  ? 'bg-slate-800 text-slate-300'
+                                  : 'bg-slate-900 text-slate-500'
                             }`}
                           >
                             {isWorkout ? `T${(slot.workoutIndex ?? 0) + 1}` : slot.type === 'recuperacao' ? 'ATIVO' : 'OFF'}
@@ -878,7 +888,7 @@ export function PlanDashboard({
                           <button
                             type="button"
                             onClick={() => setLiveDay(day)}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-md shadow-emerald-500/20 transition hover:bg-emerald-300 active:scale-[0.98]"
+                            className="btn-tactix-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs uppercase tracking-wide"
                           >
                             <Play className="h-3.5 w-3.5 fill-current" /> Iniciar Treino Ao Vivo
                           </button>
@@ -1289,10 +1299,10 @@ export function PlanDashboard({
         </div>
       </div>
 
-      {/* ================= BOTTOM DOCK MOBILE (ESTILO APP NATIVO) ================= */}
+      {/* ================= BOTTOM DOCK MOBILE (TACTIX MATTE) ================= */}
       <nav
         aria-label="Navegação mobile"
-        className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-800/90 bg-[#060911]/95 px-2 py-1.5 backdrop-blur-xl lg:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-[#222228] bg-[#09090b]/95 px-2 py-1.5 lg:hidden"
       >
         <div className="grid grid-cols-6 gap-1">
           {navItems.map((item) => {
@@ -1303,8 +1313,8 @@ export function PlanDashboard({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`flex flex-col items-center justify-center rounded-xl py-1.5 text-[10px] font-bold transition ${
-                  active ? 'bg-emerald-400/15 text-emerald-300' : 'text-slate-400 hover:text-white'
+                className={`flex flex-col items-center justify-center rounded-lg py-1.5 text-[10px] font-bold transition ${
+                  active ? 'bg-[#ff5500] text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 <Icon className="h-4 w-4" />

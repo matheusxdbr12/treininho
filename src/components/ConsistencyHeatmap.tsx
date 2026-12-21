@@ -32,9 +32,9 @@ export function ConsistencyHeatmap({
   }, [stats.cells84d]);
 
   const cellStyle = (count: number) => {
-    if (count === 0) return 'border-slate-800/90 bg-slate-900/90';
-    if (count === 1) return 'border-emerald-500/60 bg-emerald-500/45 shadow-[0_0_6px_rgba(16,185,129,0.28)]';
-    return 'border-emerald-300 bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.45)]';
+    if (count === 0) return 'border-slate-800 bg-[#0d0d10]';
+    if (count === 1) return 'border-[#ff5500]/60 bg-[#ff5500]/45';
+    return 'border-[#ff7a33] bg-[#ff5500]';
   };
 
   return (
@@ -68,7 +68,7 @@ export function ConsistencyHeatmap({
                 const chosen = workoutDays[selectedDayIdx] ?? workoutDays[0];
                 if (chosen) onLogQuickSession(chosen);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-300 active:scale-[0.98]"
+              className="btn-tactix-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs"
             >
               <Plus className="h-3.5 w-3.5" /> Registrar Treino Hoje
             </button>
@@ -133,9 +133,9 @@ export function ConsistencyHeatmap({
           <span>12 semanas atrás</span>
           <div className="flex items-center gap-1.5">
             <span>Menos</span>
-            <span className="h-3 w-3 rounded border border-slate-800 bg-slate-900" />
-            <span className="h-3 w-3 rounded border border-emerald-500/60 bg-emerald-500/45" />
-            <span className="h-3 w-3 rounded border border-emerald-300 bg-emerald-400" />
+            <span className="h-3 w-3 rounded border border-slate-800 bg-[#0d0d10]" />
+            <span className="h-3 w-3 rounded border border-[#ff5500]/60 bg-[#ff5500]/45" />
+            <span className="h-3 w-3 rounded border border-[#ff7a33] bg-[#ff5500]" />
             <span>Mais</span>
           </div>
           <span>Hoje</span>

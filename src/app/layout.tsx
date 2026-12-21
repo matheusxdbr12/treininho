@@ -1,23 +1,31 @@
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import { Barlow_Condensed, IBM_Plex_Mono, Inter } from 'next/font/google';
 import './globals.css';
 
-const plusJakarta = Plus_Jakarta_Sans({
+const barlowCondensed = Barlow_Condensed({
   subsets: ['latin'],
-  variable: '--font-sans-display',
+  weight: ['600', '700', '800'],
+  variable: '--font-display-tactix',
   display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const inter = Inter({
   subsets: ['latin'],
-  variable: '--font-mono-code',
+  variable: '--font-sans-body',
+  display: 'swap',
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-mono-tech',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'Treininho — Planos de Treino TAF, Saúde & Nutrição Adaptada',
+  title: 'TREININHO — Sistema Tático de Treino, TAF & Nutrição',
   description:
-    'Planejador Local-First de treinos para TAF policial (PF, PRF, PM, PC) e saúde (Força, Emagrecimento, VO2 Máx) com sugestão alimentar zero-alérgeno, Excel (.xlsx) e Dossiê A4.',
+    'Instrumento Local-First de preparação para TAF (PF, PRF, PM, PC) e performance física, com nutrição zero-alérgeno, cronômetro tático, Excel e Dossiê A4.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: '/icon.svg',
@@ -26,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#060911',
+  themeColor: '#09090B',
   colorScheme: 'dark',
   width: 'device-width',
   initialScale: 1,
@@ -38,8 +46,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={`dark ${plusJakarta.variable} ${jetbrainsMono.variable}`}>
-      <body className="font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-100">
+    <html
+      lang="pt-BR"
+      className={`dark ${barlowCondensed.variable} ${inter.variable} ${ibmPlexMono.variable}`}
+    >
+      <body className="font-sans antialiased selection:bg-[#FF5500]/30 selection:text-white">
         {children}
       </body>
     </html>

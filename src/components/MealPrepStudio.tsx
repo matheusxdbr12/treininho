@@ -45,7 +45,7 @@ export function MealPrepStudio({ nutrition, userName, variant }: MealPrepStudioP
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-amber-300"
+          className="btn-tactix-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs"
         >
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           {copied ? 'Roteiro Copiado!' : 'Copiar Roteiro p/ WhatsApp'}

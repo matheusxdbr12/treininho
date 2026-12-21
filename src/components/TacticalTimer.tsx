@@ -335,31 +335,33 @@ export function TacticalTimer({
   }
 
   return (
-    <section className="surface-elevated rounded-3xl border border-slate-800/90 p-6">
+    <section className="surface-elevated rounded-xl p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-400">
-            <Timer className="h-3.5 w-3.5" /> Estúdio de Cronometragem Tática
+          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#ff5500]">
+            <Timer className="h-3.5 w-3.5" /> Cronometragem Tática
           </span>
-          <h2 className="mt-1 text-xl font-extrabold text-white">Cronômetro TAF, HIIT &amp; Descanso</h2>
+          <h2 className="font-display mt-1 text-2xl font-bold uppercase tracking-wide text-white">
+            Cronômetro TAF, HIIT &amp; Descanso
+          </h2>
         </div>
         <div className="flex items-center gap-2">
           {wakeLockActive ? (
-            <span className="inline-flex items-center gap-1 rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 font-mono text-[10px] font-bold text-amber-200">
+            <span className="inline-flex items-center gap-1 rounded-lg border border-[#ff5500]/40 bg-[#ff5500]/10 px-2.5 py-2 font-mono text-[10px] font-bold text-[#ff7a33]">
               <Sun className="h-3.5 w-3.5" /> Tela Ativa
             </span>
           ) : null}
           <button
             type="button"
             onClick={() => setSoundOn((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition ${
               soundOn
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
+                ? 'border-[#ff5500]/50 bg-[#ff5500]/12 text-white'
                 : 'border-slate-700 bg-slate-900 text-slate-400'
             }`}
           >
-            {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-            {soundOn ? 'Alertas Sonoros ON' : 'Silencioso'}
+            {soundOn ? <Volume2 className="h-4 w-4 text-[#ff5500]" /> : <VolumeX className="h-4 w-4" />}
+            {soundOn ? 'Áudio ON' : 'Mudo'}
           </button>
         </div>
       </div>
@@ -378,36 +380,36 @@ export function TacticalTimer({
             key={id}
             type="button"
             onClick={() => switchMode(id)}
-            className={`rounded-2xl border p-3 text-left transition ${
+            className={`rounded-lg border p-3 text-left transition ${
               mode === id
-                ? 'border-emerald-400 bg-emerald-500/15 text-white ring-1 ring-emerald-400/40'
-                : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700'
+                ? 'border-[#ff5500] bg-[#ff5500]/12 text-white'
+                : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700'
             }`}
           >
-            <div className="text-xs font-extrabold">{title}</div>
+            <div className="text-xs font-bold">{title}</div>
             <div className="mt-0.5 text-[10px] text-slate-400">{sub}</div>
           </button>
         ))}
       </div>
 
-      {/* VISOR CRONOGRÁFICO SVG ESTILO GARMIN / APPLE WATCH ULTRA */}
+      {/* VISOR CRONOGRÁFICO SVG ESTILO GARMIN TACTIX */}
       {(() => {
         const ringSize = 244;
-        const strokeW = 10;
+        const strokeW = 9;
         const r = (ringSize - strokeW) / 2 - 10;
         const circ = 2 * Math.PI * r;
         const dashOffset = circ * (1 - Math.min(100, progressPct) / 100);
         const arcColor =
           mode === 'hiit' && hiitPhase === 'work'
-            ? '#fb7185'
-            : mode === 'cooper'
-              ? '#fbbf24'
-              : '#34d399';
+            ? '#ef4444'
+            : mode === 'isometria' && elapsedSec >= isoGoal
+              ? '#22c55e'
+              : '#ff5500';
         const animForMode: ExerciseAnimKind =
           mode === 'cooper' ? 'run' : mode === 'isometria' ? 'pullup_iso' : mode === 'hiit' ? 'sprint' : 'plank';
 
         return (
-          <div className="mt-5 flex flex-col items-center rounded-3xl border border-slate-800/90 bg-slate-950/90 p-6 text-center">
+          <div className="mt-5 flex flex-col items-center rounded-xl border border-slate-800 bg-[#09090b] p-6 text-center">
             <div className="flex flex-col items-center gap-6 md:flex-row md:gap-10">
               <div className="relative inline-flex items-center justify-center" style={{ width: ringSize, height: ringSize }}>
                 <svg width={ringSize} height={ringSize} viewBox={`0 0 ${ringSize} ${ringSize}`}>
@@ -423,7 +425,7 @@ export function TacticalTimer({
                         y1={ringSize / 2 + Math.sin(angle) * r1}
                         x2={ringSize / 2 + Math.cos(angle) * r2}
                         y2={ringSize / 2 + Math.sin(angle) * r2}
-                        stroke={isMajor ? 'rgba(148,163,184,0.45)' : 'rgba(148,163,184,0.16)'}
+                        stroke={isMajor ? 'rgba(244,244,245,0.45)' : 'rgba(161,161,170,0.16)'}
                         strokeWidth={isMajor ? 1.8 : 1}
                       />
                     );
@@ -435,7 +437,7 @@ export function TacticalTimer({
                       cy={ringSize / 2}
                       r={r}
                       fill="none"
-                      stroke="rgba(148,163,184,0.12)"
+                      stroke="rgba(161,161,170,0.14)"
                       strokeWidth={strokeW}
                     />
                     <circle
@@ -448,20 +450,19 @@ export function TacticalTimer({
                       strokeLinecap="round"
                       strokeDasharray={circ}
                       strokeDashoffset={dashOffset}
-                      style={{ filter: `drop-shadow(0 0 8px ${arcColor}66)` }}
                       className="transition-all duration-300"
                     />
                   </g>
                 </svg>
 
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ position: 'absolute', inset: 0 }}>
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-slate-500">
                     {running ? '● EM EXECUÇÃO' : 'PRONTO'}
                   </span>
-                  <div className={`mt-1 font-mono text-5xl font-extrabold tracking-tight tabular-nums ${accentText}`}>
+                  <div className="font-display mt-1 text-6xl font-extrabold leading-none tracking-tight tabular-nums text-white">
                     {displayClock}
                   </div>
-                  <span className="mt-1 font-mono text-[11px] tabular-nums text-slate-400">{progressPct}%</span>
+                  <span className="mt-1.5 font-mono text-[11px] tabular-nums text-[#ff5500]">{progressPct}%</span>
                 </div>
               </div>
 
@@ -476,10 +477,10 @@ export function TacticalTimer({
               <button
                 type="button"
                 onClick={toggleRunning}
-                className={`inline-flex items-center gap-2 rounded-2xl px-7 py-3 text-sm font-extrabold shadow-lg transition active:scale-[0.98] ${
+                className={`inline-flex items-center gap-2 rounded-lg px-7 py-3 text-sm font-bold transition active:scale-[0.98] ${
                   running
-                    ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-                    : 'bg-emerald-400 text-slate-950 shadow-emerald-500/20 hover:bg-emerald-300'
+                    ? 'bg-zinc-100 text-zinc-950 hover:bg-white'
+                    : 'btn-tactix-primary'
                 }`}
               >
                 {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -494,16 +495,16 @@ export function TacticalTimer({
                     setLaps((l) => l + 1);
                     playBeep(880, 90);
                   }}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-sky-400/40 bg-sky-500/15 px-5 py-3 text-xs font-extrabold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-40"
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-5 py-3 text-xs font-bold text-white transition hover:border-[#ff5500] disabled:opacity-40"
                 >
-                  <Flag className="h-4 w-4" /> Marcar Volta 400m ({laps})
+                  <Flag className="h-4 w-4 text-[#ff5500]" /> Marcar Volta 400m ({laps})
                 </button>
               ) : null}
 
               <button
                 type="button"
                 onClick={resetTimer}
-                className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-xs font-bold text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-4 py-3 text-xs font-bold text-slate-300 transition hover:border-slate-600 hover:text-white"
               >
                 <RotateCcw className="h-4 w-4" /> Zerar
               </button>

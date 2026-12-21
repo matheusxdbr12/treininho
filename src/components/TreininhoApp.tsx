@@ -2,12 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  Activity,
   Download,
   Lock,
   Save,
   Scale,
-  ShieldCheck,
   Trash2,
   Upload,
   UserCheck,
@@ -279,27 +277,27 @@ export function TreininhoApp() {
   };
 
   return (
-    <div className="bg-kinetic-mesh min-h-screen text-slate-100">
-      {/* TOPBAR */}
-      <header className="no-print sticky top-0 z-20 border-b border-white/[0.06] bg-[#060911]/80 backdrop-blur-xl">
+    <div className="bg-kinetic-mesh min-h-screen text-zinc-100">
+      {/* TOPBAR INDUSTRIAL TACTIX MATTE */}
+      <header className="no-print sticky top-0 z-20 border-b border-[#222228] bg-[#09090b]/95">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={() => setView('dashboard')}
-            className="flex items-center gap-2.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            className="flex items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5500]"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-teal-400 to-sky-500 text-slate-950 shadow-lg shadow-emerald-500/20">
-              <Activity className="h-5 w-5 stroke-[2.5]" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#ff5500] font-display text-xl font-extrabold leading-none text-white">
+              T
             </span>
             <div>
-              <div className="flex items-center gap-1.5 text-base font-extrabold tracking-tight text-white">
-                Treininho
-                <span className="rounded bg-emerald-400/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
-                  v3.0
+              <div className="flex items-baseline gap-2">
+                <span className="font-display text-xl font-extrabold uppercase tracking-wider text-white">
+                  TREININHO
                 </span>
+                <span className="font-mono text-[10px] font-semibold text-zinc-500">v3.1</span>
               </div>
-              <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                TAF · Saúde · Nutrição Local-First
+              <div className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-zinc-500">
+                TAF · PERFORMANCE · NUTRIÇÃO
               </div>
             </div>
           </button>
@@ -309,25 +307,25 @@ export function TreininhoApp() {
               <button
                 type="button"
                 onClick={() => setView('dashboard')}
-                className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+                className="btn-tactix-primary rounded-lg px-3.5 py-2 text-xs"
               >
-                Ver Exemplo Pronto
+                Abrir Painel
               </button>
             ) : null}
             <button
               type="button"
               onClick={() => setPrivacyOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-700 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#27272f] bg-[#141418] px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-zinc-600 hover:text-white"
             >
-              <Lock className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="hidden sm:inline">Perfis &amp; LGPD</span>
+              <Lock className="h-3.5 w-3.5 text-[#ff5500]" />
+              <span className="hidden sm:inline">Perfis &amp; Backup</span>
             </button>
             <button
               type="button"
               onClick={() => setLegalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-700 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#27272f] bg-[#141418] px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-zinc-600 hover:text-white"
             >
-              <Scale className="h-3.5 w-3.5 text-amber-400" />
+              <Scale className="h-3.5 w-3.5 text-zinc-400" />
               <span className="hidden sm:inline">CREF / CRN</span>
             </button>
           </div>
@@ -338,16 +336,16 @@ export function TreininhoApp() {
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         {view === 'wizard' ? (
           <div className="no-print space-y-6">
-            <div className="mx-auto max-w-3xl text-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] font-bold text-emerald-300">
-                <ShieldCheck className="h-3.5 w-3.5" /> OFFLINE-FIRST · ZERO ALÉRGENOS · EXCEL + PDF + CRONÔMETRO
-              </span>
-              <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl text-balance">
-                Monte seu plano de treino e alimentação em 4 passos
+            <div className="border-l-4 border-[#ff5500] pl-4">
+              <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#ff5500]">
+                Configuração Inicial · 4 Etapas
+              </div>
+              <h1 className="font-display mt-1 text-3xl font-extrabold uppercase tracking-wide text-white sm:text-5xl">
+                Calibre seu plano de treino e alimentação
               </h1>
-              <p className="mt-2 text-sm text-slate-400 text-pretty">
-                Calibrado para editais de <strong>PF, PRF, PM, PC</strong> ou metas de{' '}
-                <strong>Força, Emagrecimento e VO2 Máx</strong>, com telemetria ao vivo e filtro rígido de restrições.
+              <p className="mt-1.5 max-w-2xl text-sm text-zinc-400">
+                Índices de <strong>PF, PRF, PM e PC</strong> ou metas de <strong>Força, Emagrecimento e VO2 Máx</strong>,
+                com filtro rígido de restrições alimentares e processamento 100% local.
               </p>
             </div>
             <ProfileWizard
@@ -381,9 +379,9 @@ export function TreininhoApp() {
         )}
       </main>
 
-      <footer className="no-print mt-10 hidden border-t border-slate-800/70 py-6 text-center text-xs text-slate-500 lg:block">
+      <footer className="no-print mt-10 hidden border-t border-[#222228] py-6 text-center font-mono text-[11px] text-zinc-500 lg:block">
         <div className="mx-auto max-w-4xl px-4">
-          <strong>Treininho v3.0</strong> · Ferramenta educacional Local-First (LGPD). Não substitui Médico,
+          <strong className="text-zinc-300">TREININHO v3.1</strong> · Ferramenta educacional Local-First (LGPD). Não substitui Médico,
           Profissional de Educação Física (CREF) ou Nutricionista (CRN).
         </div>
       </footer>

@@ -18,10 +18,10 @@ export function ReadinessRing({ pct, label, sublabel, status, size = 128 }: Read
   const dashOffset = circ * (1 - clamped / 100);
 
   const colorMap = {
-    apto: { start: '#34d399', end: '#10b981', text: 'text-emerald-300' },
-    evolucao: { start: '#fbbf24', end: '#f59e0b', text: 'text-amber-300' },
-    critico: { start: '#fb7185', end: '#f43f5e', text: 'text-rose-300' },
-    saude: { start: '#38bdf8', end: '#10b981', text: 'text-sky-300' },
+    apto: { start: '#22c55e', end: '#16a34a', text: 'text-emerald-400' },
+    evolucao: { start: '#f59e0b', end: '#d97706', text: 'text-amber-400' },
+    critico: { start: '#ef4444', end: '#dc2626', text: 'text-rose-400' },
+    saude: { start: '#ff5500', end: '#ff7a33', text: 'text-[#ff5500]' },
   } as const;
 
   const palette = colorMap[status];
@@ -64,7 +64,7 @@ export function ReadinessRing({ pct, label, sublabel, status, size = 128 }: Read
         className="absolute inset-0 flex flex-col items-center justify-center text-center"
         style={{ position: 'absolute', inset: 0 }}
       >
-        <span className={`text-2xl font-extrabold leading-none tracking-tight tabular-nums ${palette.text}`}>
+        <span className={`font-display text-3xl font-extrabold leading-none tracking-tight tabular-nums ${palette.text}`}>
           {label}
         </span>
         <span className="mt-1 max-w-[78%] text-[9px] font-semibold leading-tight uppercase tracking-wider text-slate-400">
@@ -111,7 +111,7 @@ export function MacroDonut({ kcal, proteinPct, carbsPct, fatPct, size = 112 }: M
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="#10b981"
+          stroke="#ff5500"
           strokeWidth={stroke}
           strokeDasharray={`${Math.max(0, pLen - 2)} ${circ}`}
           strokeDashoffset={0}
@@ -121,7 +121,7 @@ export function MacroDonut({ kcal, proteinPct, carbsPct, fatPct, size = 112 }: M
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="#38bdf8"
+          stroke="#e4e4e7"
           strokeWidth={stroke}
           strokeDasharray={`${Math.max(0, cLen - 2)} ${circ}`}
           strokeDashoffset={-pLen}
@@ -131,7 +131,7 @@ export function MacroDonut({ kcal, proteinPct, carbsPct, fatPct, size = 112 }: M
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="#f59e0b"
+          stroke="#71717a"
           strokeWidth={stroke}
           strokeDasharray={`${Math.max(0, fLen - 2)} ${circ}`}
           strokeDashoffset={-(pLen + cLen)}
@@ -141,8 +141,8 @@ export function MacroDonut({ kcal, proteinPct, carbsPct, fatPct, size = 112 }: M
         className="absolute inset-0 flex flex-col items-center justify-center text-center"
         style={{ position: 'absolute', inset: 0 }}
       >
-        <span className="text-lg font-extrabold leading-none tabular-nums text-white">{kcal}</span>
-        <span className="mt-1 font-mono text-[9px] uppercase tracking-wider text-slate-400">kcal/dia</span>
+        <span className="font-display text-2xl font-extrabold leading-none tabular-nums text-white">{kcal}</span>
+        <span className="mt-0.5 font-mono text-[9px] uppercase tracking-wider text-zinc-400">kcal</span>
       </div>
     </div>
   );
@@ -203,8 +203,8 @@ export function TafRadarChart({ items }: { items: TafReadinessItem[] }) {
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="overflow-visible">
         <defs>
           <radialGradient id="tafRadarFill" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(16,185,129,0.45)" />
-            <stop offset="100%" stopColor="rgba(56,189,248,0.18)" />
+            <stop offset="0%" stopColor="rgba(255,85,0,0.34)" />
+            <stop offset="100%" stopColor="rgba(255,85,0,0.08)" />
           </radialGradient>
         </defs>
 
@@ -221,8 +221,8 @@ export function TafRadarChart({ items }: { items: TafReadinessItem[] }) {
               key={ratio}
               points={poly}
               fill="none"
-              stroke={rIdx === 2 ? 'rgba(251,191,36,0.55)' : 'rgba(148,163,184,0.16)'}
-              strokeWidth={rIdx === 2 ? 1.5 : 1}
+              stroke={rIdx === 2 ? 'rgba(244,244,245,0.42)' : 'rgba(161,161,170,0.14)'}
+              strokeWidth={rIdx === 2 ? 1.4 : 1}
               strokeDasharray={rIdx === 2 ? '4 3' : undefined}
             />
           );
@@ -238,7 +238,7 @@ export function TafRadarChart({ items }: { items: TafReadinessItem[] }) {
               y1={cy}
               x2={outer.x}
               y2={outer.y}
-              stroke="rgba(148,163,184,0.16)"
+              stroke="rgba(161,161,170,0.14)"
               strokeWidth="1"
             />
           );
@@ -248,7 +248,7 @@ export function TafRadarChart({ items }: { items: TafReadinessItem[] }) {
         <polygon
           points={dataPolygon}
           fill="url(#tafRadarFill)"
-          stroke="#34d399"
+          stroke="#ff5500"
           strokeWidth="2.2"
           strokeLinejoin="round"
         />
@@ -259,16 +259,16 @@ export function TafRadarChart({ items }: { items: TafReadinessItem[] }) {
           const labelPt = pointAt(i, 1.24);
           const shortLabel = item.label.split('(')[0].trim().slice(0, 14);
           const dotColor =
-            item.status === 'apto' ? '#34d399' : item.status === 'evolucao' ? '#fbbf24' : '#fb7185';
+            item.status === 'apto' ? '#22c55e' : item.status === 'evolucao' ? '#f59e0b' : '#ef4444';
           return (
             <g key={item.key}>
-              <circle cx={p.x} cy={p.y} r="4.5" fill={dotColor} stroke="#060911" strokeWidth="1.8" />
+              <circle cx={p.x} cy={p.y} r="4.5" fill={dotColor} stroke="#09090b" strokeWidth="1.8" />
               <text
                 x={labelPt.x}
                 y={labelPt.y}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                className="fill-slate-300 font-mono text-[9.5px] font-bold"
+                className="fill-zinc-300 font-mono text-[9.5px] font-bold"
               >
                 {shortLabel}
               </text>
@@ -276,12 +276,12 @@ export function TafRadarChart({ items }: { items: TafReadinessItem[] }) {
           );
         })}
       </svg>
-      <div className="mt-1 flex items-center gap-4 font-mono text-[10px] text-slate-400">
+      <div className="mt-1 flex items-center gap-4 font-mono text-[10px] text-zinc-400">
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-emerald-400" /> Seu Nível Atual
+          <span className="h-2 w-2 rounded-full bg-[#ff5500]" /> Seu Nível Atual
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-0.5 w-3 border-t border-dashed border-amber-400" /> 100% Índice Edital
+          <span className="h-0.5 w-3 border-t border-dashed border-zinc-400" /> 100% Índice Edital
         </span>
       </div>
     </div>
@@ -293,7 +293,7 @@ export function TrendLineChart({
   points,
   targetValue,
   unit,
-  color = '#10b981',
+  color = '#ff5500',
 }: {
   points: Array<{ label: string; value: number }>;
   targetValue?: number;

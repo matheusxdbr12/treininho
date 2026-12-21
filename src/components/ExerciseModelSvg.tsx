@@ -296,13 +296,15 @@ export function ExerciseModelSvg({
   }, [kind, playing, speed, inView]);
 
   const frame = solveExerciseFrame(kind, phase);
-  const { rig, accent, muscles, effort } = frame;
+  const { rig, muscles, effort } = frame;
+  // Assinatura Tactix Matte: destaque muscular em Laranja Cronômetro (#FF5500)
+  const accent = '#ff5500';
 
   const torsoMid = midPoint(rig.hip, rig.shoulderNear, 0.52);
-  const glowOpacity = Number((0.28 + effort * 0.68).toFixed(2));
-  const farTone = '#475569';
-  const nearTone = '#e2e8f0';
-  const jointColor = '#0f172a';
+  const glowOpacity = Number((0.32 + effort * 0.65).toFixed(2));
+  const farTone = '#3f3f46';
+  const nearTone = '#e4e4e7';
+  const jointColor = '#09090b';
 
   const arrowHead = frame.arrow
     ? (() => {
@@ -320,7 +322,7 @@ export function ExerciseModelSvg({
   return (
     <div ref={containerRef} className="inline-flex flex-col items-center">
       <div
-        className="relative overflow-hidden rounded-2xl border border-slate-700/80 bg-gradient-to-b from-[#0b1322] via-[#070d18] to-[#04070e] shadow-inner"
+        className="relative overflow-hidden rounded-lg border border-[#24242b] bg-[#0c0c0e]"
         style={{ width: finalW, height: finalH }}
         title={`${meta.label} — ${meta.muscle}`}
       >
@@ -594,15 +596,15 @@ export function ExerciseModelSvg({
             y="5"
             width={Math.min(188, Math.max(82, frame.phaseLabel.length * 4.9 + 14))}
             height="13"
-            rx="4"
-            fill={frame.criterionMet ? 'rgba(16,185,129,0.2)' : 'rgba(15,23,42,0.84)'}
-            stroke={frame.criterionMet ? 'rgba(52,211,153,0.75)' : 'rgba(148,163,184,0.28)'}
+            rx="3"
+            fill={frame.criterionMet ? 'rgba(34,197,94,0.16)' : 'rgba(17,17,20,0.9)'}
+            stroke={frame.criterionMet ? 'rgba(34,197,94,0.75)' : 'rgba(82,82,91,0.5)'}
             strokeWidth="0.8"
           />
           <text
             x="12"
             y="13.8"
-            fill={frame.criterionMet ? '#6ee7b7' : '#cbd5e1'}
+            fill={frame.criterionMet ? '#4ade80' : '#d4d4d8'}
             fontSize="6.6"
             fontFamily="monospace"
             fontWeight="700"
@@ -611,32 +613,32 @@ export function ExerciseModelSvg({
           </text>
 
           {/* Barra de progresso do ciclo na base */}
-          <rect x="6" y="126.5" width="188" height="2.4" rx="1.2" fill="rgba(51,65,85,0.65)" />
+          <rect x="6" y="126.5" width="188" height="2.4" rx="1.2" fill="rgba(63,63,70,0.65)" />
           <rect x="6" y="126.5" width={188 * phase} height="2.4" rx="1.2" fill={accent} />
         </svg>
       </div>
 
       {/* CONTROLES DE CÂMERA LENTA & SCRUBBER (no Modal Ampliado) */}
       {interactive ? (
-        <div className="mt-2.5 flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-[11px]">
+        <div className="mt-2.5 flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border border-[#24242b] bg-[#141418] px-3 py-2 text-[11px]">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setPlaying((p) => !p)}
-              className="inline-flex items-center gap-1 rounded-lg bg-emerald-400 px-2.5 py-1 font-bold text-slate-950 transition hover:bg-emerald-300"
+              className="btn-tactix-primary inline-flex items-center gap-1 rounded-md px-2.5 py-1"
             >
               {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
               {playing ? 'Pausar' : 'Reproduzir'}
             </button>
-            <div className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-950 p-0.5 font-mono text-[10px]">
-              <Gauge className="mx-1 h-3 w-3 text-slate-500" />
+            <div className="inline-flex items-center rounded-md border border-[#2a2a32] bg-[#09090b] p-0.5 font-mono text-[10px]">
+              <Gauge className="mx-1 h-3 w-3 text-zinc-500" />
               {([0.5, 1, 1.5] as const).map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setSpeed(s)}
                   className={`rounded px-1.5 py-0.5 font-bold transition ${
-                    speed === s ? 'bg-sky-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                    speed === s ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-white'
                   }`}
                 >
                   {s}x
@@ -645,7 +647,7 @@ export function ExerciseModelSvg({
             </div>
           </div>
 
-          <label className="flex flex-1 items-center gap-2 font-mono text-[10px] text-slate-400">
+          <label className="flex flex-1 items-center gap-2 font-mono text-[10px] text-zinc-400">
             <span>Ciclo</span>
             <input
               type="range"
@@ -659,7 +661,7 @@ export function ExerciseModelSvg({
               aria-label="Controlar fase da repetição manualmente"
               className="flex-1"
             />
-            <span className="min-w-[30px] text-right font-bold tabular-nums text-emerald-300">
+            <span className="min-w-[30px] text-right font-bold tabular-nums text-[#ff5500]">
               {Math.round(phase * 100)}%
             </span>
           </label>

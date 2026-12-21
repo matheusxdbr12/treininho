@@ -2,32 +2,51 @@
 @source "../";
 
 @theme inline {
-  --font-sans: var(--font-sans-display), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-mono-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-display-tactix), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono-tech), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Mapeamento neutro de superfície: elimina o azulado clichê de IA (slate -> carbono matte) */
+  --color-slate-950: #09090b;
+  --color-slate-900: #111114;
+  --color-slate-800: #222228;
+  --color-slate-700: #303038;
+  --color-slate-600: #52525b;
+  --color-slate-500: #71717a;
+  --color-slate-400: #a1a1aa;
+  --color-slate-300: #d4d4d8;
+  --color-slate-200: #e4e4e7;
+  --color-slate-100: #f4f4f5;
+
+  /* Assinatura primária Laranja Cronômetro (substitui o neon emerald genérico de IA nos controles) */
+  --color-brand: #ff5500;
+  --color-brand-hover: #ff6a1f;
 }
 
 :root {
   color-scheme: dark;
-  --brand-emerald: #10b981;
-  --brand-amber: #f59e0b;
-  --brand-coral: #f43f5e;
-  --brand-cyan: #38bdf8;
-  --bg-canvas: #050810;
-  --bg-surface: #0b1120;
-  --scrollbar-thumb: #334155;
-  --scrollbar-track: #0b1120;
-  accent-color: var(--brand-emerald);
+  --brand-orange: #ff5500;
+  --brand-ok: #22c55e;
+  --brand-warn: #f59e0b;
+  --brand-danger: #ef4444;
+  --bg-canvas: #09090b;
+  --bg-surface: #111114;
+  --bg-elevated: #16161a;
+  --border-hairline: #222228;
+  --scrollbar-thumb: #303038;
+  --scrollbar-track: #09090b;
+  accent-color: var(--brand-orange);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 @supports not (scrollbar-color: auto) {
   *::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
   }
   *::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
-    border-radius: 9999px;
+    border-radius: 4px;
   }
   *::-webkit-scrollbar-track {
     background: var(--scrollbar-track);
@@ -38,9 +57,10 @@
   html,
   body {
     background-color: var(--bg-canvas);
-    color: #f8fafc;
+    color: #f4f4f5;
     min-height: 100%;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   button:not(:disabled),
@@ -51,105 +71,72 @@
 }
 
 @layer components {
-  /* ==================== ATMOSFERA SPATIAL KINETIC OBSIDIAN ==================== */
+  /* ==================== TACTIX MATTE — INSTRUMENTO ESPORTIVO ==================== */
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: 0.015em;
+  }
+
   .bg-kinetic-mesh {
-    background-color: #050810;
-    background-image:
-      radial-gradient(ellipse 65% 42% at 10% -5%, rgba(16, 185, 129, 0.16), transparent 65%),
-      radial-gradient(ellipse 55% 38% at 90% 0%, rgba(56, 189, 248, 0.13), transparent 62%),
-      radial-gradient(ellipse 45% 35% at 50% 100%, rgba(245, 158, 11, 0.07), transparent 60%);
+    background-color: #09090b;
   }
 
   .bg-tactical-grid {
     background-image:
-      linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-    background-size: 28px 28px;
+      linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+    background-size: 32px 32px;
   }
 
-  /* Óptica de Vidro + Tripla Sombra Antigravitacional */
+  /* Superfícies foscas de alta precisão (sem vidro borrado, sem sombra neon) */
   .surface-card {
-    background:
-      linear-gradient(180deg, rgba(17, 25, 42, 0.88) 0%, rgba(10, 15, 28, 0.94) 100%) padding-box,
-      linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 100%) border-box;
-    border: 1px solid transparent;
-    backdrop-filter: blur(16px);
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
-      0 2px 6px rgba(0, 0, 0, 0.25),
-      0 14px 30px -10px rgba(0, 0, 0, 0.55),
-      0 28px 54px -20px rgba(0, 0, 0, 0.72);
+    background-color: #111114;
+    border: 1px solid #222228;
+    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset;
   }
 
   .surface-elevated {
-    background:
-      linear-gradient(165deg, rgba(21, 32, 54, 0.92) 0%, rgba(9, 14, 26, 0.96) 100%) padding-box,
-      linear-gradient(165deg, rgba(52, 211, 153, 0.24) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(56, 189, 248, 0.15) 100%) border-box;
-    border: 1px solid transparent;
-    backdrop-filter: blur(20px);
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.13),
-      0 4px 12px rgba(0, 0, 0, 0.3),
-      0 24px 56px -18px rgba(0, 0, 0, 0.85);
+    background-color: #141418;
+    border: 1px solid #27272f;
+    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset;
   }
 
   .antigravity-hover {
-    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.28s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
   }
 
   .antigravity-hover:hover {
-    transform: translateY(-3px);
+    border-color: #363640;
+  }
+
+  .btn-tactix-primary {
+    background-color: #ff5500;
+    color: #ffffff;
+    font-weight: 700;
+    transition: background-color 0.16s ease, transform 0.12s ease;
+  }
+
+  .btn-tactix-primary:hover {
+    background-color: #ff6a1f;
+  }
+
+  .btn-tactix-primary:active {
+    transform: scale(0.985);
   }
 
   .animate-panel-in {
-    animation: enterFadeSlide 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  .animate-ecg-trace {
-    stroke-dasharray: 480;
-    animation: ecgTrace 3.2s linear infinite;
-  }
-
-  .animate-aura-float {
-    animation: auraFloat 7s ease-in-out infinite;
+    animation: tactixEnter 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 }
 
-/* ==================== ANIMAÇÕES DE INTERFACE (GPU-ONLY) ==================== */
-@keyframes enterFadeSlide {
+@keyframes tactixEnter {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.992);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes ecgTrace {
-  0% {
-    stroke-dashoffset: 480;
-    opacity: 0.45;
-  }
-  45% {
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0.55;
-  }
-}
-
-@keyframes auraFloat {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.55;
-  }
-  50% {
-    transform: translate3d(12px, -10px, 0) scale(1.07);
-    opacity: 0.85;
+    transform: translateY(0);
   }
 }
 
@@ -157,7 +144,7 @@
 dialog:modal {
   overscroll-behavior: contain;
   margin: auto;
-  max-width: min(92vw, 38rem);
+  max-width: min(92vw, 40rem);
   max-height: 90vh;
   background: transparent;
   border: none;
@@ -166,8 +153,7 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background-color: rgba(2, 6, 23, 0.82);
-  backdrop-filter: blur(6px);
+  background-color: rgba(0, 0, 0, 0.78);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -192,13 +178,13 @@ dialog::backdrop {
   :root {
     color-scheme: light;
     background: #ffffff;
-    color: #0f172a;
+    color: #09090b;
   }
 
   html,
   body {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #09090b !important;
     font-size: 10.5pt;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Award, RotateCcw, Sparkles, Target } from 'lucide-react';
+import { Award, RotateCcw, Target } from 'lucide-react';
 import { computeTafCompositeScore } from '@/domain/taf-scoring';
 import type { TafAssessment, TafMetricKey } from '@/domain/types';
 import { SpotlightCard } from './SpotlightCard';
@@ -26,11 +26,11 @@ export function TafScoreSimulator({ taf }: TafScoreSimulatorProps) {
     >
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-amber-400">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#ff5500]">
             <Award className="h-3.5 w-3.5" /> Simulador de Nota Composta · Banca {result.examName}
           </span>
-          <h2 className="mt-1 text-lg font-extrabold text-white">
-            Simule sua Nota Final (0,0 a 5,0) &amp; Descubra o Melhor ROI
+          <h2 className="font-display mt-1 text-2xl font-bold uppercase tracking-wide text-white">
+            Simule sua Nota Final (0,0 a 5,0) &amp; Melhor ROI
           </h2>
           <p className="mt-0.5 text-xs text-slate-400">
             Arraste qualquer prova para testar cenários — mínimo por prova: <strong className="text-slate-200">2,0 pts</strong> ·
@@ -92,8 +92,8 @@ export function TafScoreSimulator({ taf }: TafScoreSimulatorProps) {
         </div>
 
         {/* ROI TÁTICO */}
-        <div className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-100">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+        <div className="mt-3 flex items-start gap-2 rounded-lg border border-[#ff5500]/35 bg-[#ff5500]/10 px-3 py-2 text-xs text-zinc-100">
+          <Target className="mt-0.5 h-4 w-4 shrink-0 text-[#ff5500]" />
           <span>{result.bestRoiTip}</span>
         </div>
       </div>

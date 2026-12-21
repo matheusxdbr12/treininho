@@ -1,47 +1,31 @@
 'use client';
 
 /**
- * Cena Cinética de Fundo no Hero:
- * - Linha de pulso ECG sutil na base do card (posicionamento absoluto blindado)
- * - Orbes luminosos suaves adaptados ao modo TAF (âmbar/esmeralda) ou Saúde (esmeralda/ciano)
+ * Fundo geométrico sutil Tactix Matte:
+ * - Apenas uma linha de graduação técnica discreta (estilo régua de instrumento Garmin/Braun)
+ * - Zero orbes neon borrados, zero ECG genérico
  */
 export function HeroPulseBackdrop({ mode }: { mode: 'taf' | 'saude' }) {
-  const strokeColor = mode === 'taf' ? '#fbbf24' : '#34d399';
-  const auraPrimary = mode === 'taf' ? 'rgba(245, 158, 11, 0.16)' : 'rgba(16, 185, 129, 0.16)';
-  const auraSecondary = mode === 'taf' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(56, 189, 248, 0.14)';
-
+  const accent = mode === 'taf' ? '#FF5500' : '#FF5500';
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
       style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}
     >
+      {/* Filete de assinatura Laranja Cronômetro no topo esquerdo */}
       <div
-        className="animate-aura-float rounded-full blur-3xl"
         style={{
           position: 'absolute',
-          right: -64,
-          top: -80,
-          width: 260,
-          height: 260,
-          background: auraPrimary,
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 3,
+          backgroundColor: accent,
         }}
       />
-      <div
-        className="animate-aura-float rounded-full blur-3xl"
-        style={{
-          position: 'absolute',
-          bottom: -90,
-          left: '32%',
-          width: 240,
-          height: 240,
-          background: auraSecondary,
-        }}
-      />
-
-      {/* Traçado ECG discreto ancorado na base do Hero */}
+      {/* Escala milimetrada sutil no rodapé do painel */}
       <svg
-        viewBox="0 0 600 80"
+        viewBox="0 0 600 18"
         preserveAspectRatio="none"
         style={{
           position: 'absolute',
@@ -49,27 +33,25 @@ export function HeroPulseBackdrop({ mode }: { mode: 'taf' | 'saude' }) {
           right: 0,
           bottom: 0,
           width: '100%',
-          height: 54,
-          opacity: 0.24,
+          height: 14,
+          opacity: 0.22,
         }}
       >
-        <defs>
-          <linearGradient id="ecgFade" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor={strokeColor} stopOpacity="0" />
-            <stop offset="25%" stopColor={strokeColor} stopOpacity="0.9" />
-            <stop offset="75%" stopColor="#38bdf8" stopOpacity="0.9" />
-            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M0 55 L110 55 L125 46 L136 62 L148 16 L160 68 L172 48 L186 55 L320 55 L335 47 L346 61 L358 18 L370 67 L382 49 L396 55 L600 55"
-          fill="none"
-          stroke="url(#ecgFade)"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="animate-ecg-trace"
-        />
+        {Array.from({ length: 61 }).map((_, i) => {
+          const x = i * 10;
+          const major = i % 5 === 0;
+          return (
+            <line
+              key={i}
+              x1={x}
+              y1={major ? 4 : 10}
+              x2={x}
+              y2={18}
+              stroke={major ? accent : '#52525b'}
+              strokeWidth={major ? 1.2 : 0.8}
+            />
+          );
+        })}
       </svg>
     </div>
   );

@@ -208,9 +208,9 @@ export function LiveWorkoutModal({
                 aria-label={`Ir para exercício ${i + 1}`}
                 className={`h-2 flex-1 rounded-full transition ${
                   i === exIdx
-                    ? 'bg-emerald-400'
+                    ? 'bg-[#ff5500]'
                     : checklists.exercises[`${day.dayLabel}_${i}`]
-                      ? 'bg-emerald-600/70'
+                      ? 'bg-emerald-500/80'
                       : 'bg-slate-800'
                 }`}
               />
@@ -313,7 +313,7 @@ export function LiveWorkoutModal({
                   <button
                     type="button"
                     onClick={handleFinishSet}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-300 active:scale-[0.98]"
+                    className="btn-tactix-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs"
                   >
                     {completedSets + 1 >= totalSets ? (
                       <>

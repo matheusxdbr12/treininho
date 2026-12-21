@@ -150,14 +150,14 @@ export function NutritionStudio({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[11px] font-extrabold uppercase text-emerald-300">
-                Estúdio Alimentar Moldável · Cardápio {variant}
+              <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#ff5500]">
+                Estúdio Alimentar · Cardápio {variant}
               </span>
               <span
-                className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
+                className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
                   onTarget
-                    ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
-                    : 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
+                    : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
                 }`}
               >
                 {onTarget
@@ -165,22 +165,22 @@ export function NutritionStudio({
                   : `${diffKcal >= 0 ? `+${diffKcal}` : diffKcal} kcal vs meta`}
               </span>
               <span className="font-mono text-[11px] text-slate-400">
-                {allowedCatalog.length} alimentos seguros disponíveis
+                {allowedCatalog.length} itens seguros
               </span>
             </div>
-            <h2 className="mt-2 text-lg font-extrabold text-white sm:text-xl">
-              Ajuste gramas, troque itens pelo catálogo completo ou adicione alimentos
+            <h2 className="font-display mt-1.5 text-2xl font-bold uppercase tracking-wide text-white">
+              Controle de Porções, Trocas &amp; Catálogo TACO
             </h2>
           </div>
 
           {/* Controles de Layout, Variante A/B, Rebalancear e Restaurar */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl border border-slate-800 bg-slate-950 p-1">
+            <div className="inline-flex rounded-lg border border-slate-800 bg-slate-950 p-1">
               <button
                 type="button"
                 onClick={() => setVariant('A')}
-                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                  variant === 'A' ? 'bg-emerald-400 text-slate-950' : 'text-slate-300 hover:text-white'
+                className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-bold transition ${
+                  variant === 'A' ? 'bg-[#ff5500] text-white' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 <ArrowRightLeft className="h-3.5 w-3.5" /> Cardápio A
@@ -188,20 +188,20 @@ export function NutritionStudio({
               <button
                 type="button"
                 onClick={() => setVariant('B')}
-                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                  variant === 'B' ? 'bg-sky-400 text-slate-950' : 'text-slate-300 hover:text-white'
+                className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-bold transition ${
+                  variant === 'B' ? 'bg-[#ff5500] text-white' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 <ArrowRightLeft className="h-3.5 w-3.5" /> Cardápio B
               </button>
             </div>
 
-            <div className="hidden rounded-xl border border-slate-800 bg-slate-950 p-1 sm:inline-flex">
+            <div className="hidden rounded-lg border border-slate-800 bg-slate-950 p-1 sm:inline-flex">
               <button
                 type="button"
                 onClick={() => setWideLayout(true)}
                 title="Visualização Ampla (1 coluna)"
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-bold transition ${
                   wideLayout ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -211,7 +211,7 @@ export function NutritionStudio({
                 type="button"
                 onClick={() => setWideLayout(false)}
                 title="Grade 2 Colunas"
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-bold transition ${
                   !wideLayout ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -225,9 +225,9 @@ export function NutritionStudio({
                 onRebalance(variant);
                 flashNotice('Porções rebalanceadas proporcionalmente para a sua meta calórica!');
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#ff5500]/50 bg-[#ff5500]/12 px-3 py-2 text-xs font-bold text-white transition hover:bg-[#ff5500]/22"
             >
-              <Scale className="h-3.5 w-3.5" /> Rebalancear Meta
+              <Scale className="h-3.5 w-3.5 text-[#ff5500]" /> Rebalancear Meta
             </button>
 
             <button
@@ -236,7 +236,7 @@ export function NutritionStudio({
                 onResetMenu();
                 flashNotice('Cardápio restaurado para a sugestão inicial!');
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Restaurar
             </button>
@@ -244,21 +244,21 @@ export function NutritionStudio({
         </div>
 
         {/* BARRAS DE ADERÊNCIA AO VIVO */}
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
           {[
-            { label: 'Calorias', actual: `${totalKcal}`, target: `${nutrition.targetKcal} kcal`, pct: macroProgress(totalKcal, nutrition.targetKcal), bar: 'from-emerald-400 to-teal-300' },
-            { label: 'Proteína', actual: `${totalProt}g`, target: `${physiology.macros.proteinG}g`, pct: macroProgress(totalProt, physiology.macros.proteinG), bar: 'from-emerald-500 to-emerald-300' },
-            { label: 'Carboidrato', actual: `${totalCarb}g`, target: `${physiology.macros.carbsG}g`, pct: macroProgress(totalCarb, physiology.macros.carbsG), bar: 'from-sky-500 to-cyan-300' },
-            { label: 'Gorduras', actual: `${totalFat}g`, target: `${physiology.macros.fatG}g`, pct: macroProgress(totalFat, physiology.macros.fatG), bar: 'from-amber-500 to-yellow-300' },
-            { label: 'Fibras', actual: `${totalFiber}g`, target: `${nutrition.fiberTargetG}g`, pct: macroProgress(totalFiber, nutrition.fiberTargetG), bar: 'from-violet-500 to-fuchsia-400' },
+            { label: 'Calorias', actual: `${totalKcal}`, target: `${nutrition.targetKcal} kcal`, pct: macroProgress(totalKcal, nutrition.targetKcal), bar: 'bg-[#ff5500]' },
+            { label: 'Proteína', actual: `${totalProt}g`, target: `${physiology.macros.proteinG}g`, pct: macroProgress(totalProt, physiology.macros.proteinG), bar: 'bg-[#ff5500]' },
+            { label: 'Carboidrato', actual: `${totalCarb}g`, target: `${physiology.macros.carbsG}g`, pct: macroProgress(totalCarb, physiology.macros.carbsG), bar: 'bg-zinc-200' },
+            { label: 'Gorduras', actual: `${totalFat}g`, target: `${physiology.macros.fatG}g`, pct: macroProgress(totalFat, physiology.macros.fatG), bar: 'bg-zinc-500' },
+            { label: 'Fibras', actual: `${totalFiber}g`, target: `${nutrition.fiberTargetG}g`, pct: macroProgress(totalFiber, nutrition.fiberTargetG), bar: 'bg-emerald-500' },
           ].map((m) => (
-            <div key={m.label} className="rounded-2xl border border-slate-800/80 bg-slate-950/75 p-3">
+            <div key={m.label} className="rounded-lg border border-slate-800 bg-slate-950 p-3">
               <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
                 <span className="text-slate-400">{m.label}</span>
                 <span className="font-bold text-white">{m.actual}</span>
               </div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                <div style={{ width: `${m.pct}%` }} className={`h-full rounded-full bg-gradient-to-r ${m.bar} transition-all duration-300`} />
+                <div style={{ width: `${m.pct}%` }} className={`h-full rounded-full ${m.bar} transition-all duration-300`} />
               </div>
               <div className="mt-1 font-mono text-[10px] text-slate-500">Meta: {m.target}</div>
             </div>
@@ -331,7 +331,7 @@ export function NutritionStudio({
                   <button
                     type="button"
                     onClick={() => openAddCatalog(meal.id, meal.title)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-md shadow-emerald-500/15 transition hover:bg-emerald-300 active:scale-[0.98]"
+                    className="btn-tactix-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs"
                   >
                     <Plus className="h-4 w-4" /> Adicionar Alimento
                   </button>
