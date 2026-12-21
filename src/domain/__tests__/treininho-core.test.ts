@@ -145,11 +145,14 @@ describe('Treininho Core — Nutrição & Segurança Zero-Alérgeno', () => {
       const nutrition = generateNutritionPlan(profile, phys);
 
       expect(nutrition.meals).toHaveLength(5);
+      expect(nutrition.alternateMeals).toHaveLength(5);
       expect(nutrition.actualKcal).toBeGreaterThan(900);
       expect(nutrition.shoppingList.length).toBeGreaterThan(0);
+      expect(nutrition.hydrationSchedule.length).toBeGreaterThan(0);
 
-      for (const meal of nutrition.meals) {
+      for (const meal of [...nutrition.meals, ...nutrition.alternateMeals]) {
         expect(meal.items.length).toBeGreaterThan(0);
+        expect(meal.prepTip.length).toBeGreaterThan(10);
         for (const portion of meal.items) {
           const food = FOODS_TACO_DB.find((f) => f.id === portion.foodId);
           expect(food).toBeDefined();
@@ -217,5 +220,20 @@ describe('Treininho Core — Exportação Planilha Excel (.xlsx OOXML)', () => {
     expect(decoded).toContain('<f>SUM(F2:F');
     expect(decoded).not.toContain('Filé de tilápia');
     expect(decoded).not.toContain('Queijo minas frescal');
+  });
+
+  it('gera calendário de 7 dias, volume por capacidade e pace Cooper em planos TAF', () => {
+    const plan = generateCompletePlan({
+      ...DEFAULT_USER_PROFILE,
+      mode: 'taf',
+      tafExam: 'pm',
+      daysPerWeek: 4,
+    });
+    expect(plan.workout.weeklySchedule).toHaveLength(7);
+    expect(plan.workout.weeklySchedule.filter((s) => s.type === 'treino')).toHaveLength(4);
+    expect(plan.workout.capacityVolumes.length).toBeGreaterThan(2);
+    expect(plan.workout.cooperPace).not.toBeNull();
+    expect(plan.workout.cooperPace!.targetPacePerKm).toBe('5:00 /km'); // 2400m em 12 min
+    expect(plan.workout.cooperPace!.lap400mSec).toBe(120);
   });
 });

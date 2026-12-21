@@ -126,6 +126,7 @@ export interface PhysiologySummary {
     proteinPct: number;
     carbsPct: number;
     fatPct: number;
+    fiberTargetG: number;
   };
   hydrationLiters: number;
   maxHrBpm: number;
@@ -185,23 +186,55 @@ export interface TafAssessment {
 }
 
 export interface WorkoutExercise {
+  code: string;
+  block: 'principal' | 'acessorio' | 'condicionamento';
   name: string;
   sets: string;
   reps: string;
   rest: string;
+  tempo: string;
   rpe: string;
   focusTag: string;
   cue: string;
+  substitute: string;
+  progressionHint: string;
 }
 
 export interface WorkoutDay {
   dayLabel: string;
+  weekday: string;
   title: string;
   focus: string;
+  intensity: 'alta' | 'moderada' | 'leve';
   durationMin: number;
   warmup: string[];
   exercises: WorkoutExercise[];
   cooldown: string[];
+}
+
+export interface WeeklyScheduleSlot {
+  weekday: string;
+  shortDay: string;
+  type: 'treino' | 'recuperacao' | 'off';
+  title: string;
+  workoutIndex?: number;
+  note: string;
+}
+
+export interface CapacityVolume {
+  label: string;
+  weeklySets: number;
+  sharePct: number;
+  color: 'emerald' | 'amber' | 'sky' | 'rose' | 'violet';
+}
+
+export interface CooperPaceGuide {
+  targetDistanceM: number;
+  safeDistanceM: number;
+  targetPacePerKm: string;
+  safePacePerKm: string;
+  lap400mSec: number;
+  safeLap400mSec: number;
 }
 
 export interface PeriodizationBlock {
@@ -215,6 +248,9 @@ export interface WorkoutPlan {
   splitName: string;
   weeklySummary: string;
   intensityGuardrail: string;
+  weeklySchedule: WeeklyScheduleSlot[];
+  capacityVolumes: CapacityVolume[];
+  cooperPace: CooperPaceGuide | null;
   days: WorkoutDay[];
   periodization: PeriodizationBlock[];
   progressionRules: string[];
@@ -232,6 +268,7 @@ export interface FoodItem {
   proteinPer100g: number;
   carbsPer100g: number;
   fatPer100g: number;
+  fiberPer100g: number;
   defaultPortionG: number;
   minPortionG: number;
   maxPortionG: number;
@@ -255,11 +292,13 @@ export interface PlannedFoodPortion {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  fiberG: number;
   alternatives: Array<{
     foodId: string;
     name: string;
     grams: number;
     kcal: number;
+    proteinG: number;
   }>;
 }
 
@@ -267,12 +306,16 @@ export interface PlannedMeal {
   id: string;
   slot: MealSlot;
   title: string;
+  roleLabel: string;
   suggestedTime: string;
+  hydrationMl: number;
+  prepTip: string;
   items: PlannedFoodPortion[];
   totalKcal: number;
   totalProteinG: number;
   totalCarbsG: number;
   totalFatG: number;
+  totalFiberG: number;
 }
 
 export interface ShoppingItem {
@@ -283,16 +326,29 @@ export interface ShoppingItem {
   displayQty: string;
 }
 
+export interface SupplementSuggestion {
+  name: string;
+  dose: string;
+  timing: string;
+  evidence: string;
+  caution: string;
+}
+
 export interface NutritionPlan {
   targetKcal: number;
   actualKcal: number;
   actualProteinG: number;
   actualCarbsG: number;
   actualFatG: number;
+  actualFiberG: number;
+  fiberTargetG: number;
   activeRestrictions: DietaryRestriction[];
   meals: PlannedMeal[];
+  alternateMeals: PlannedMeal[];
   shoppingList: ShoppingItem[];
+  hydrationSchedule: Array<{ time: string; ml: number; cue: string }>;
   hydrationNote: string;
+  supplements: SupplementSuggestion[];
   safetyDisclaimer: string;
 }
 

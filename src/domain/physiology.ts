@@ -174,6 +174,7 @@ export function computePhysiology(profile: UserProfile): PhysiologySummary {
   const proteinPct = Math.round(((proteinG * 4) / finalKcal) * 100);
   const fatPct = Math.round(((fatG * 9) / finalKcal) * 100);
   const carbsPct = Math.max(0, 100 - proteinPct - fatPct);
+  const fiberTargetG = Math.round(Math.max(24, Math.min(40, (finalKcal / 1000) * 14)));
 
   const hydrationLiters = Number(
     Math.max(2.0, Math.min(4.8, profile.weightKg * 0.035 + 0.45)).toFixed(1)
@@ -202,6 +203,7 @@ export function computePhysiology(profile: UserProfile): PhysiologySummary {
       proteinPct,
       carbsPct,
       fatPct,
+      fiberTargetG,
     },
     hydrationLiters,
     maxHrBpm,

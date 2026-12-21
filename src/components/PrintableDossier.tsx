@@ -158,7 +158,7 @@ export function PrintableDossier({ plan, previewMode = false }: PrintableDossier
             <div key={day.dayLabel} className="rounded-lg border border-slate-300 p-3 print-avoid-break">
               <div className="flex items-center justify-between border-b border-slate-200 pb-1">
                 <h3 className="text-xs font-extrabold text-slate-950">
-                  {day.dayLabel}: {day.title}
+                  {day.dayLabel} ({day.weekday}): {day.title}
                 </h3>
                 <span className="font-mono text-[11px] text-slate-600">
                   {day.focus} · ~{day.durationMin} min
@@ -167,21 +167,27 @@ export function PrintableDossier({ plan, previewMode = false }: PrintableDossier
               <table className="mt-2 w-full border-collapse text-[11px]">
                 <thead>
                   <tr className="bg-slate-50 text-left text-[10px] uppercase text-slate-600">
+                    <th className="border border-slate-200 px-2 py-1">Cód.</th>
                     <th className="border border-slate-200 px-2 py-1">Exercício</th>
-                    <th className="border border-slate-200 px-2 py-1">Séries</th>
-                    <th className="border border-slate-200 px-2 py-1">Reps / Tempo</th>
-                    <th className="border border-slate-200 px-2 py-1">Descanso</th>
-                    <th className="border border-slate-200 px-2 py-1">Execução / Dica</th>
+                    <th className="border border-slate-200 px-2 py-1">Séries × Reps</th>
+                    <th className="border border-slate-200 px-2 py-1">Desc. / Cadência</th>
+                    <th className="border border-slate-200 px-2 py-1">Execução &amp; Substituto</th>
                   </tr>
                 </thead>
                 <tbody>
                   {day.exercises.map((ex, i) => (
                     <tr key={`${day.dayLabel}_${i}`}>
+                      <td className="border border-slate-200 px-2 py-1 font-mono font-bold">{ex.code}</td>
                       <td className="border border-slate-200 px-2 py-1 font-semibold">{ex.name}</td>
-                      <td className="border border-slate-200 px-2 py-1 tabular-nums">{ex.sets}</td>
-                      <td className="border border-slate-200 px-2 py-1">{ex.reps}</td>
-                      <td className="border border-slate-200 px-2 py-1 tabular-nums">{ex.rest}</td>
-                      <td className="border border-slate-200 px-2 py-1 text-slate-700">{ex.cue}</td>
+                      <td className="border border-slate-200 px-2 py-1 tabular-nums">
+                        {ex.sets} × {ex.reps}
+                      </td>
+                      <td className="border border-slate-200 px-2 py-1 tabular-nums">
+                        {ex.rest} · {ex.tempo}
+                      </td>
+                      <td className="border border-slate-200 px-2 py-1 text-slate-700">
+                        {ex.cue} <span className="text-slate-500">(Alt: {ex.substitute})</span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

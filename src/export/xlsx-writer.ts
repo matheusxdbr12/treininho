@@ -239,19 +239,32 @@ export function buildTreininhoWorkbookBytes(plan: GeneratedPlan): Uint8Array {
 
   // Aba 2: Treino Semanal
   const treinoRows: SheetRow[] = [
-    { style: 'header', cells: ['Dia', 'Sessão', 'Exercício', 'Séries', 'Reps / Tempo', 'Descanso', 'RPE', 'Foco', 'Dica Técnica', 'Feito?'] },
+    { style: 'header', cells: ['Dia', 'Sessão', 'Cód.', 'Exercício', 'Séries', 'Reps / Tempo', 'Descanso', 'Cadência', 'RPE', 'Dica Técnica', 'Substituto Rápido', 'Feito?'] },
   ];
   for (const day of workout.days) {
     for (const ex of day.exercises) {
       treinoRows.push({
-        cells: [day.dayLabel, day.title, ex.name, ex.sets, ex.reps, ex.rest, ex.rpe, ex.focusTag, ex.cue, '[ ]'],
+        cells: [
+          `${day.dayLabel} (${day.weekday.slice(0, 3)})`,
+          day.title,
+          ex.code,
+          ex.name,
+          ex.sets,
+          ex.reps,
+          ex.rest,
+          ex.tempo,
+          ex.rpe,
+          ex.cue,
+          ex.substitute,
+          '[ ]',
+        ],
       });
     }
   }
 
-  // Aba 3: Sugestão Alimentar (com fórmulas SUM nativas!)
+  // Aba 3: Sugestão Alimentar (com fórmulas SUM nativas + fibras!)
   const nutRows: SheetRow[] = [
-    { style: 'header', cells: ['Refeição', 'Horário', 'Alimento', 'Porção (g)', 'Medida Caseira', 'Kcal', 'Prot (g)', 'Carb (g)', 'Gord (g)', 'Opções de Troca Seguras'] },
+    { style: 'header', cells: ['Refeição', 'Horário', 'Alimento', 'Porção (g)', 'Medida Caseira', 'Kcal', 'Prot (g)', 'Carb (g)', 'Gord (g)', 'Fibras (g)', 'Opções de Troca Seguras'] },
   ];
   for (const meal of nutrition.meals) {
     for (const item of meal.items) {
@@ -267,6 +280,7 @@ export function buildTreininhoWorkbookBytes(plan: GeneratedPlan): Uint8Array {
           item.proteinG,
           item.carbsG,
           item.fatG,
+          item.fiberG,
           alts || '—',
         ],
       });
@@ -285,7 +299,8 @@ export function buildTreininhoWorkbookBytes(plan: GeneratedPlan): Uint8Array {
       { formula: `SUM(G2:G${lastFoodRow})`, cached: nutrition.actualProteinG },
       { formula: `SUM(H2:H${lastFoodRow})`, cached: nutrition.actualCarbsG },
       { formula: `SUM(I2:I${lastFoodRow})`, cached: nutrition.actualFatG },
-      `Meta: ${nutrition.targetKcal} kcal`,
+      { formula: `SUM(J2:J${lastFoodRow})`, cached: nutrition.actualFiberG },
+      `Meta: ${nutrition.targetKcal} kcal · Fibras: ${nutrition.fiberTargetG}g`,
     ],
   });
 
@@ -321,8 +336,8 @@ export function buildTreininhoWorkbookBytes(plan: GeneratedPlan): Uint8Array {
 
   const sheets: SheetDef[] = [
     { name: 'Resumo e Metas', colWidths: [26, 30, 52], rows: resumoRows },
-    { name: 'Treino Semanal', colWidths: [11, 28, 36, 10, 22, 12, 14, 18, 46, 9], rows: treinoRows },
-    { name: 'Sugestao Alimentar', colWidths: [18, 10, 32, 12, 22, 10, 10, 10, 10, 48], rows: nutRows },
+    { name: 'Treino Semanal', colWidths: [16, 28, 7, 36, 9, 22, 12, 13, 14, 42, 34, 9], rows: treinoRows },
+    { name: 'Sugestao Alimentar', colWidths: [18, 10, 32, 11, 22, 9, 9, 9, 9, 10, 48], rows: nutRows },
     { name: 'TAF e Compras', colWidths: [14, 34, 20, 16, 16, 16, 48], rows: extraRows },
   ];
 

@@ -1,15 +1,20 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-sans-display), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 :root {
   color-scheme: dark;
   --brand-emerald: #10b981;
   --brand-amber: #f59e0b;
   --brand-coral: #f43f5e;
   --brand-cyan: #38bdf8;
-  --bg-canvas: #090d16;
-  --bg-surface: #111827;
+  --bg-canvas: #060911;
+  --bg-surface: #0d1320;
   --scrollbar-thumb: #334155;
-  --scrollbar-track: #0f172a;
+  --scrollbar-track: #0b1120;
   accent-color: var(--brand-emerald);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
@@ -45,6 +50,34 @@ button:not(:disabled),
   font-variant-numeric: tabular-nums;
 }
 
+/* Atmosfera Kinetic Obsidian (gradiente radial sutil + dot-grid tático) */
+.bg-kinetic-mesh {
+  background-color: #060911;
+  background-image:
+    radial-gradient(ellipse 68% 45% at 12% -5%, rgba(16, 185, 129, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 88% 0%, rgba(56, 189, 248, 0.11), transparent 62%),
+    radial-gradient(circle at 50% 100%, rgba(245, 158, 11, 0.06), transparent 60%);
+}
+
+.bg-tactical-grid {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.13) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.surface-card {
+  background: linear-gradient(180deg, rgba(17, 25, 40, 0.92) 0%, rgba(11, 17, 30, 0.94) 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+    0 18px 40px -22px rgba(0, 0, 0, 0.85);
+}
+
+.surface-elevated {
+  background: linear-gradient(180deg, rgba(22, 33, 52, 0.94) 0%, rgba(13, 20, 34, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+    0 24px 48px -20px rgba(0, 0, 0, 0.9);
+}
+
 /* Modern Web Guidance: dialog + light-dismiss-a-dialog */
 dialog:modal {
   overscroll-behavior: contain;
@@ -58,10 +91,19 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background-color: rgba(2, 6, 23, 0.78);
-  backdrop-filter: blur(4px);
+  background-color: rgba(2, 6, 23, 0.8);
+  backdrop-filter: blur(6px);
   overflow: hidden;
   overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Impressão / Exportação PDF Editorial A4 */
@@ -81,7 +123,7 @@ dialog::backdrop {
   body {
     background: #ffffff !important;
     color: #0f172a !important;
-    font-size: 11pt;
+    font-size: 10.5pt;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
