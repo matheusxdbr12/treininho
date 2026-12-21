@@ -12,7 +12,7 @@ echo Destino: %DEST%
 echo ======================================================================
 echo.
 
-robocopy "%ORIG%" "%DEST%" /E /XO /NP /R:2 /W:2 /XD node_modules .next .git coverage /XF .env .env.* *.log *.tmp
+robocopy "%ORIG%" "%DEST%" /E /XO /NP /R:2 /W:2 /XD node_modules .next .next-dev .git coverage /XF .env .env.* *.log *.tmp
 
 if %ERRORLEVEL% LSS 8 (
   echo.
