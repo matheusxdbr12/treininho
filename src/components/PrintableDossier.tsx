@@ -6,6 +6,9 @@ import type { GeneratedPlan } from '@/domain/types';
 interface PrintableDossierProps {
   plan: GeneratedPlan;
   previewMode?: boolean;
+  menuVariant?: 'A' | 'B';
+  swappedExercises?: Record<string, boolean>;
+  exerciseLoads?: Record<string, string>;
 }
 
 const STATUS_LABEL = {
@@ -18,8 +21,19 @@ const STATUS_LABEL = {
  * Informativo Visual Editorial A4 (PDF / Impressão Nativa).
  * Renderiza oculto na tela normal (print-only) ou visível no modo de pré-visualização.
  */
-export function PrintableDossier({ plan, previewMode = false }: PrintableDossierProps) {
+export function PrintableDossier({
+  plan,
+  previewMode = false,
+  menuVariant = 'A',
+  swappedExercises = {},
+  exerciseLoads = {},
+}: PrintableDossierProps) {
   const { profile, physiology, tafAssessment, workout, nutrition } = plan;
+  const activeMeals = menuVariant === 'B' ? nutrition.alternateMeals : nutrition.meals;
+  const activeKcal = activeMeals.reduce((s, m) => s + m.totalKcal, 0);
+  const activeProt = Number(activeMeals.reduce((s, m) => s + m.totalProteinG, 0).toFixed(1));
+  const activeCarb = Number(activeMeals.reduce((s, m) => s + m.totalCarbsG, 0).toFixed(1));
+  const activeFat = Number(activeMeals.reduce((s, m) => s + m.totalFatG, 0).toFixed(1));
 
   return (
     <article
@@ -175,21 +189,32 @@ export function PrintableDossier({ plan, previewMode = false }: PrintableDossier
                   </tr>
                 </thead>
                 <tbody>
-                  {day.exercises.map((ex, i) => (
-                    <tr key={`${day.dayLabel}_${i}`}>
-                      <td className="border border-slate-200 px-2 py-1 font-mono font-bold">{ex.code}</td>
-                      <td className="border border-slate-200 px-2 py-1 font-semibold">{ex.name}</td>
-                      <td className="border border-slate-200 px-2 py-1 tabular-nums">
-                        {ex.sets} × {ex.reps}
-                      </td>
-                      <td className="border border-slate-200 px-2 py-1 tabular-nums">
-                        {ex.rest} · {ex.tempo}
-                      </td>
-                      <td className="border border-slate-200 px-2 py-1 text-slate-700">
-                        {ex.cue} <span className="text-slate-500">(Alt: {ex.substitute})</span>
-                      </td>
-                    </tr>
-                  ))}
+                  {day.exercises.map((ex, i) => {
+                    const key = `${day.dayLabel}_${i}`;
+                    const swapped = !!swappedExercises[key];
+                    const load = exerciseLoads[key];
+                    return (
+                      <tr key={key}>
+                        <td className="border border-slate-200 px-2 py-1 font-mono font-bold">{ex.code}</td>
+                        <td className="border border-slate-200 px-2 py-1 font-semibold">
+                          {swapped ? `${ex.substitute} (Subst.)` : ex.name}
+                          {load ? <span className="ml-1.5 font-mono text-[10px] text-emerald-700">[{load}]</span> : null}
+                        </td>
+                        <td className="border border-slate-200 px-2 py-1 tabular-nums">
+                          {ex.sets} × {ex.reps}
+                        </td>
+                        <td className="border border-slate-200 px-2 py-1 tabular-nums">
+                          {ex.rest} · {ex.tempo}
+                        </td>
+                        <td className="border border-slate-200 px-2 py-1 text-slate-700">
+                          {ex.cue}{' '}
+                          <span className="text-slate-500">
+                            ({swapped ? `Orig: ${ex.name}` : `Alt: ${ex.substitute}`})
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -200,8 +225,8 @@ export function PrintableDossier({ plan, previewMode = false }: PrintableDossier
       {/* SUGESTÃO ALIMENTAR */}
       <section className="mt-6 print-page-break">
         <h2 className="border-b border-slate-300 pb-1 text-sm font-extrabold uppercase tracking-wide text-slate-900">
-          {tafAssessment ? '3.' : '2.'} Sugestão Alimentar Adaptada ({nutrition.actualKcal} kcal · P{' '}
-          {nutrition.actualProteinG}g · C {nutrition.actualCarbsG}g · G {nutrition.actualFatG}g)
+          {tafAssessment ? '3.' : '2.'} Sugestão Alimentar — Cardápio {menuVariant} ({activeKcal} kcal · P{' '}
+          {activeProt}g · C {activeCarb}g · G {activeFat}g)
         </h2>
         <p className="mt-1 text-xs text-slate-700">
           <strong>Restrições filtradas (0% no cardápio):</strong>{' '}
@@ -211,7 +236,7 @@ export function PrintableDossier({ plan, previewMode = false }: PrintableDossier
         </p>
 
         <div className="mt-3 space-y-3">
-          {nutrition.meals.map((meal) => (
+          {activeMeals.map((meal) => (
             <div key={meal.id} className="rounded-lg border border-slate-300 p-3 print-avoid-break">
               <div className="flex items-center justify-between border-b border-slate-200 pb-1">
                 <h3 className="text-xs font-extrabold text-slate-950">

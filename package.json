@@ -1,6 +1,6 @@
 {
   "name": "treininho",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Treininho — Planejador Tático de Treinos (TAF PF/PRF/PM/PC + Saúde) e Sugestão Alimentar com Filtro Estrito de Restrições",
   "scripts": {

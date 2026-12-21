@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import {
   addMealItem,
+  blockFoodAndReplace,
   rebalanceMenuToTarget,
   removeMealItem,
   swapMealItem,
@@ -51,6 +52,9 @@ const INITIAL_CHECKLISTS: LocalChecklistsState = {
   shopping: {},
   waterDateKey: '',
   waterMl: 0,
+  exerciseLoads: {},
+  swappedExercises: {},
+  dislikedFoodIds: [],
 };
 
 export function TreininhoApp() {
@@ -130,6 +134,19 @@ export function TreininhoApp() {
     setPlan((prev) => ({
       ...prev,
       nutrition: generateCompletePlan(prev.profile).nutrition,
+    }));
+  };
+
+  const handleBlockFood = (foodId: string) => {
+    const nextDisliked = Array.from(new Set([...checklists.dislikedFoodIds, foodId]));
+    handleUpdateChecklists((prev) => ({ ...prev, dislikedFoodIds: nextDisliked }));
+    mutateNutrition((n) => blockFoodAndReplace(n, foodId, nextDisliked));
+  };
+
+  const handleUnblockFood = (foodId: string) => {
+    handleUpdateChecklists((prev) => ({
+      ...prev,
+      dislikedFoodIds: prev.dislikedFoodIds.filter((id) => id !== foodId),
     }));
   };
 
@@ -253,7 +270,7 @@ export function TreininhoApp() {
               <div className="flex items-center gap-1.5 text-base font-extrabold tracking-tight text-white">
                 Treininho
                 <span className="rounded bg-emerald-400/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
-                  v2.0
+                  v2.1
                 </span>
               </div>
               <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
@@ -330,13 +347,15 @@ export function TreininhoApp() {
             onRemoveFood={handleRemoveFood}
             onRebalanceMenu={handleRebalanceMenu}
             onResetMenu={handleResetMenu}
+            onBlockFood={handleBlockFood}
+            onUnblockFood={handleUnblockFood}
           />
         )}
       </main>
 
       <footer className="no-print mt-10 hidden border-t border-slate-800/70 py-6 text-center text-xs text-slate-500 lg:block">
         <div className="mx-auto max-w-4xl px-4">
-          <strong>Treininho v2.0</strong> · Ferramenta educacional Local-First (LGPD). Não substitui Médico,
+          <strong>Treininho v2.1</strong> · Ferramenta educacional Local-First (LGPD). Não substitui Médico,
           Profissional de Educação Física (CREF) ou Nutricionista (CRN).
         </div>
       </footer>

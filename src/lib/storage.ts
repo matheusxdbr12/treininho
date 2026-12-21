@@ -33,6 +33,12 @@ export interface LocalChecklistsState {
   shopping: Record<string, boolean>;
   waterDateKey: string;
   waterMl: number;
+  /** Cargas ou marcas anotadas por exercício (chave `${dayLabel}_${idx}`) */
+  exerciseLoads: Record<string, string>;
+  /** Exercícios trocados pelo substituto em 1 clique (chave `${dayLabel}_${idx}`) */
+  swappedExercises: Record<string, boolean>;
+  /** Aversões livres de alimentos bloqueados por gosto pessoal */
+  dislikedFoodIds: string[];
 }
 
 interface StoredCustomNutrition {
@@ -245,6 +251,9 @@ export function loadLocalChecklists(): LocalChecklistsState {
     shopping: {},
     waterDateKey: today,
     waterMl: 0,
+    exerciseLoads: {},
+    swappedExercises: {},
+    dislikedFoodIds: [],
   };
   if (typeof window === 'undefined') return fallback;
   try {
@@ -257,6 +266,12 @@ export function loadLocalChecklists(): LocalChecklistsState {
       shopping: parsed.shopping ?? {},
       waterDateKey: today,
       waterMl: sameDay && typeof parsed.waterMl === 'number' ? parsed.waterMl : 0,
+      exerciseLoads: parsed.exerciseLoads && typeof parsed.exerciseLoads === 'object' ? parsed.exerciseLoads : {},
+      swappedExercises:
+        parsed.swappedExercises && typeof parsed.swappedExercises === 'object' ? parsed.swappedExercises : {},
+      dislikedFoodIds: Array.isArray(parsed.dislikedFoodIds)
+        ? parsed.dislikedFoodIds.filter((id): id is string => typeof id === 'string')
+        : [],
     };
   } catch {
     return fallback;
@@ -358,6 +373,13 @@ export function parseBackupJson(rawJson: string): ImportBackupResult {
       rawChecks.waterDateKey === todayDateKey() && typeof rawChecks.waterMl === 'number'
         ? rawChecks.waterMl
         : 0,
+    exerciseLoads:
+      rawChecks.exerciseLoads && typeof rawChecks.exerciseLoads === 'object' ? rawChecks.exerciseLoads : {},
+    swappedExercises:
+      rawChecks.swappedExercises && typeof rawChecks.swappedExercises === 'object' ? rawChecks.swappedExercises : {},
+    dislikedFoodIds: Array.isArray(rawChecks.dislikedFoodIds)
+      ? rawChecks.dislikedFoodIds.filter((id): id is string => typeof id === 'string')
+      : [],
   };
 
   const customNutrition = isNutritionSafeForProfile(obj.customNutrition, profile)

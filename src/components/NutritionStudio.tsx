@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowRightLeft,
+  Ban,
   ChefHat,
   Columns2,
   Droplets,
@@ -16,8 +17,9 @@ import {
   Search,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
-import { RESTRICTION_LABELS } from '@/data/foods-taco';
+import { FOODS_TACO_DB, RESTRICTION_LABELS } from '@/data/foods-taco';
 import { getAllowedFoodsCatalog } from '@/domain/nutrition-engine';
 import type { FoodCategory, FoodItem, NutritionPlan, PhysiologySummary } from '@/domain/types';
 import { NativeDialog } from './NativeDialog';
@@ -26,6 +28,11 @@ import { SpotlightCard } from './SpotlightCard';
 interface NutritionStudioProps {
   nutrition: NutritionPlan;
   physiology: PhysiologySummary;
+  activeVariant: 'A' | 'B';
+  onVariantChange: (v: 'A' | 'B') => void;
+  dislikedFoodIds: string[];
+  onBlockFood: (foodId: string) => void;
+  onUnblockFood: (foodId: string) => void;
   onSwapFood: (mealId: string, itemIndex: number, newFoodId: string) => void;
   onUpdateGrams: (mealId: string, itemIndex: number, grams: number) => void;
   onAddFood: (mealId: string, foodId: string) => void;
@@ -47,6 +54,11 @@ const CAT_FILTER_LABELS: Array<{ id: 'all' | FoodCategory; label: string }> = [
 export function NutritionStudio({
   nutrition,
   physiology,
+  activeVariant,
+  onVariantChange,
+  dislikedFoodIds,
+  onBlockFood,
+  onUnblockFood,
   onSwapFood,
   onUpdateGrams,
   onAddFood,
@@ -54,7 +66,8 @@ export function NutritionStudio({
   onRebalance,
   onResetMenu,
 }: NutritionStudioProps) {
-  const [variant, setVariant] = useState<'A' | 'B'>('A');
+  const variant = activeVariant;
+  const setVariant = onVariantChange;
   const [wideLayout, setWideLayout] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -80,8 +93,13 @@ export function NutritionStudio({
   const onTarget = Math.abs(diffKcal) <= 130;
 
   const allowedCatalog = useMemo(
-    () => getAllowedFoodsCatalog(nutrition.activeRestrictions),
-    [nutrition.activeRestrictions]
+    () => getAllowedFoodsCatalog(nutrition.activeRestrictions, dislikedFoodIds),
+    [nutrition.activeRestrictions, dislikedFoodIds]
+  );
+
+  const dislikedFoodObjects = useMemo(
+    () => dislikedFoodIds.map((id) => FOODS_TACO_DB.find((f) => f.id === id)).filter((f): f is FoodItem => Boolean(f)),
+    [dislikedFoodIds]
   );
 
   const filteredCatalog = useMemo(() => {
@@ -247,6 +265,28 @@ export function NutritionStudio({
           ))}
         </div>
 
+        {dislikedFoodObjects.length > 0 ? (
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 rounded-2xl border border-rose-500/25 bg-rose-500/5 px-3.5 py-2.5 text-[11px]">
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-rose-300">
+              <Ban className="h-3 w-3" /> Aversões bloqueadas:
+            </span>
+            {dislikedFoodObjects.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => {
+                  onUnblockFood(f.id);
+                  flashNotice(`${f.name} liberado novamente no catálogo!`);
+                }}
+                title="Clique para desbloquear este alimento"
+                className="inline-flex items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-100 transition hover:bg-rose-500/25"
+              >
+                {f.name} <X className="h-3 w-3" />
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         {notice ? (
           <div className="animate-panel-in mt-4 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-200">
             ✓ {notice}
@@ -370,6 +410,18 @@ export function NutritionStudio({
                           className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-500/10 px-3 py-2 text-[11px] font-bold text-sky-200 transition hover:bg-sky-500/20"
                         >
                           <Search className="h-3.5 w-3.5" /> Catálogo
+                        </button>
+
+                        <button
+                          type="button"
+                          title="Não gosto deste alimento — bloquear e trocar automaticamente"
+                          onClick={() => {
+                            onBlockFood(item.foodId);
+                            flashNotice(`${item.name} bloqueado por gosto pessoal e substituído automaticamente!`);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/90 px-2.5 py-2 text-[11px] font-semibold text-slate-400 transition hover:border-amber-500/40 hover:bg-amber-500/10 hover:text-amber-200"
+                        >
+                          <Ban className="h-3.5 w-3.5" /> Não gosto
                         </button>
 
                         {meal.items.length > 1 ? (

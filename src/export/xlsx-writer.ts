@@ -1,5 +1,13 @@
 import { RESTRICTION_LABELS } from '../data/foods-taco';
-import type { GeneratedPlan } from '../domain/types';
+import type { GeneratedPlan, PlannedMeal } from '../domain/types';
+import type { ProgressLogEntry } from '../lib/storage';
+
+export interface WorkbookExportOptions {
+  logs?: ProgressLogEntry[];
+  swappedExercises?: Record<string, boolean>;
+  exerciseLoads?: Record<string, string>;
+  completedExercises?: Record<string, boolean>;
+}
 
 /**
  * Gerador OOXML (.xlsx) 100% nativo e zero-dependências.
@@ -213,8 +221,84 @@ function buildZipStore(entries: Array<{ name: string; content: string }>): Uint8
   return result;
 }
 
-export function buildTreininhoWorkbookBytes(plan: GeneratedPlan): Uint8Array {
+function buildMealSheetRows(
+  meals: PlannedMeal[],
+  targetKcal: number,
+  fiberTargetG: number
+): SheetRow[] {
+  const rows: SheetRow[] = [
+    {
+      style: 'header',
+      cells: [
+        'Refeição',
+        'Horário',
+        'Alimento',
+        'Porção (g)',
+        'Medida Caseira',
+        'Kcal',
+        'Prot (g)',
+        'Carb (g)',
+        'Gord (g)',
+        'Fibras (g)',
+        'Opções de Troca Seguras',
+      ],
+    },
+  ];
+  for (const meal of meals) {
+    for (const item of meal.items) {
+      const alts = item.alternatives.map((a) => `${a.name} (${a.grams}g)`).join(' | ');
+      rows.push({
+        cells: [
+          meal.title,
+          meal.suggestedTime,
+          item.name,
+          item.grams,
+          item.measureHint,
+          item.kcal,
+          item.proteinG,
+          item.carbsG,
+          item.fatG,
+          item.fiberG,
+          alts || '—',
+        ],
+      });
+    }
+  }
+  const lastRow = rows.length;
+  const sumKcal = meals.reduce((s, m) => s + m.totalKcal, 0);
+  const sumP = Number(meals.reduce((s, m) => s + m.totalProteinG, 0).toFixed(1));
+  const sumC = Number(meals.reduce((s, m) => s + m.totalCarbsG, 0).toFixed(1));
+  const sumF = Number(meals.reduce((s, m) => s + m.totalFatG, 0).toFixed(1));
+  const sumFib = Number(meals.reduce((s, m) => s + m.totalFiberG, 0).toFixed(1));
+
+  rows.push({
+    style: 'total',
+    cells: [
+      'TOTAL DIÁRIO',
+      '—',
+      `${meals.length} refeições`,
+      '',
+      'Soma automática',
+      { formula: `SUM(F2:F${lastRow})`, cached: sumKcal },
+      { formula: `SUM(G2:G${lastRow})`, cached: sumP },
+      { formula: `SUM(H2:H${lastRow})`, cached: sumC },
+      { formula: `SUM(I2:I${lastRow})`, cached: sumF },
+      { formula: `SUM(J2:J${lastRow})`, cached: sumFib },
+      `Meta: ${targetKcal} kcal · Fibras: ${fiberTargetG}g`,
+    ],
+  });
+  return rows;
+}
+
+export function buildTreininhoWorkbookBytes(
+  plan: GeneratedPlan,
+  options?: WorkbookExportOptions
+): Uint8Array {
   const { profile, physiology, tafAssessment, workout, nutrition } = plan;
+  const swappedExercises = options?.swappedExercises ?? {};
+  const exerciseLoads = options?.exerciseLoads ?? {};
+  const completedExercises = options?.completedExercises ?? {};
+  const logs = options?.logs ?? [];
 
   const restrictionsText =
     nutrition.activeRestrictions.length > 0
@@ -237,72 +321,56 @@ export function buildTreininhoWorkbookBytes(plan: GeneratedPlan): Uint8Array {
     { style: 'section', cells: ['Aviso Legal (CREF / CRN)', 'Ferramenta educacional e informativa.', 'Não substitui Médico, Prof. de Ed. Física ou Nutricionista.'] },
   ];
 
-  // Aba 2: Treino Semanal
+  // Aba 2: Treino Semanal (reflete substitutos ativos, cargas registradas e checks)
   const treinoRows: SheetRow[] = [
-    { style: 'header', cells: ['Dia', 'Sessão', 'Cód.', 'Exercício', 'Séries', 'Reps / Tempo', 'Descanso', 'Cadência', 'RPE', 'Dica Técnica', 'Substituto Rápido', 'Feito?'] },
+    {
+      style: 'header',
+      cells: [
+        'Dia',
+        'Sessão',
+        'Cód.',
+        'Exercício',
+        'Séries',
+        'Reps / Tempo',
+        'Descanso',
+        'Cadência',
+        'RPE',
+        'Carga / Marca',
+        'Dica Técnica',
+        'Substituto / Original',
+        'Feito?',
+      ],
+    },
   ];
   for (const day of workout.days) {
-    for (const ex of day.exercises) {
+    day.exercises.forEach((ex, idx) => {
+      const key = `${day.dayLabel}_${idx}`;
+      const isSwapped = !!swappedExercises[key];
+      const activeName = isSwapped ? `${ex.substitute} (Subst.)` : ex.name;
+      const altName = isSwapped ? `Original: ${ex.name}` : ex.substitute;
       treinoRows.push({
         cells: [
           `${day.dayLabel} (${day.weekday.slice(0, 3)})`,
           day.title,
           ex.code,
-          ex.name,
+          activeName,
           ex.sets,
           ex.reps,
           ex.rest,
           ex.tempo,
           ex.rpe,
+          exerciseLoads[key] || '—',
           ex.cue,
-          ex.substitute,
-          '[ ]',
+          altName,
+          completedExercises[key] ? '[X]' : '[ ]',
         ],
       });
-    }
+    });
   }
 
-  // Aba 3: Sugestão Alimentar (com fórmulas SUM nativas + fibras!)
-  const nutRows: SheetRow[] = [
-    { style: 'header', cells: ['Refeição', 'Horário', 'Alimento', 'Porção (g)', 'Medida Caseira', 'Kcal', 'Prot (g)', 'Carb (g)', 'Gord (g)', 'Fibras (g)', 'Opções de Troca Seguras'] },
-  ];
-  for (const meal of nutrition.meals) {
-    for (const item of meal.items) {
-      const alts = item.alternatives.map((a) => `${a.name} (${a.grams}g)`).join(' | ');
-      nutRows.push({
-        cells: [
-          meal.title,
-          meal.suggestedTime,
-          item.name,
-          item.grams,
-          item.measureHint,
-          item.kcal,
-          item.proteinG,
-          item.carbsG,
-          item.fatG,
-          item.fiberG,
-          alts || '—',
-        ],
-      });
-    }
-  }
-  const lastFoodRow = nutRows.length;
-  nutRows.push({
-    style: 'total',
-    cells: [
-      'TOTAL DIÁRIO',
-      '—',
-      `${nutrition.meals.length} refeições`,
-      '',
-      'Soma automática',
-      { formula: `SUM(F2:F${lastFoodRow})`, cached: nutrition.actualKcal },
-      { formula: `SUM(G2:G${lastFoodRow})`, cached: nutrition.actualProteinG },
-      { formula: `SUM(H2:H${lastFoodRow})`, cached: nutrition.actualCarbsG },
-      { formula: `SUM(I2:I${lastFoodRow})`, cached: nutrition.actualFatG },
-      { formula: `SUM(J2:J${lastFoodRow})`, cached: nutrition.actualFiberG },
-      `Meta: ${nutrition.targetKcal} kcal · Fibras: ${nutrition.fiberTargetG}g`,
-    ],
-  });
+  // Aba 3: Sugestão Alimentar (Cardápio A) e Aba 4: Cardápio B (Alternativo)
+  const nutRows = buildMealSheetRows(nutrition.meals, nutrition.targetKcal, nutrition.fiberTargetG);
+  const nutRowsB = buildMealSheetRows(nutrition.alternateMeals, nutrition.targetKcal, nutrition.fiberTargetG);
 
   // Aba 4: Semáforo TAF & Lista de Compras Semanal
   const extraRows: SheetRow[] = [
@@ -334,10 +402,34 @@ export function buildTreininhoWorkbookBytes(plan: GeneratedPlan): Uint8Array {
     });
   }
 
+  if (logs.length > 0) {
+    extraRows.push({
+      style: 'section',
+      cells: ['DIÁRIO', 'Histórico de Simulados & Pesagens', `${logs.length} registro(s)`, '', '', 'EVOLUÇÃO', 'Últimos checkpoints locais'],
+    });
+    for (const log of logs.slice(0, 20)) {
+      const scoresSummary = Object.entries(log.scores)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(' | ');
+      extraRows.push({
+        cells: [
+          'Simulado',
+          log.dateIso.slice(0, 10),
+          `${log.weightKg} kg`,
+          scoresSummary || 'Pesagem',
+          '',
+          'OK',
+          log.note,
+        ],
+      });
+    }
+  }
+
   const sheets: SheetDef[] = [
     { name: 'Resumo e Metas', colWidths: [26, 30, 52], rows: resumoRows },
-    { name: 'Treino Semanal', colWidths: [16, 28, 7, 36, 9, 22, 12, 13, 14, 42, 34, 9], rows: treinoRows },
+    { name: 'Treino Semanal', colWidths: [16, 28, 7, 36, 9, 22, 12, 13, 14, 18, 42, 34, 9], rows: treinoRows },
     { name: 'Sugestao Alimentar', colWidths: [18, 10, 32, 11, 22, 9, 9, 9, 9, 10, 48], rows: nutRows },
+    { name: 'Cardapio B (Alt)', colWidths: [18, 10, 32, 11, 22, 9, 9, 9, 9, 10, 48], rows: nutRowsB },
     { name: 'TAF e Compras', colWidths: [14, 34, 20, 16, 16, 16, 48], rows: extraRows },
   ];
 

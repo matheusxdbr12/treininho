@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRightLeft,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -17,6 +18,7 @@ import {
   HeartPulse,
   LayoutDashboard,
   Maximize2,
+  Play,
   Plus,
   Printer,
   RotateCcw,
@@ -29,9 +31,10 @@ import {
   Utensils,
 } from 'lucide-react';
 import { RESTRICTION_LABELS } from '@/data/foods-taco';
-import type { FoodCategory, GeneratedPlan, ShoppingItem, WorkoutExercise } from '@/domain/types';
+import type { FoodCategory, GeneratedPlan, ShoppingItem, WorkoutDay, WorkoutExercise } from '@/domain/types';
 import { buildTreininhoWorkbookBytes } from '@/export/xlsx-writer';
 import type { LocalChecklistsState, ProgressLogEntry } from '@/lib/storage';
+import { LiveWorkoutModal } from './LiveWorkoutModal';
 import { NativeDialog } from './NativeDialog';
 import { NutritionStudio } from './NutritionStudio';
 import { PrintableDossier } from './PrintableDossier';
@@ -63,6 +66,8 @@ interface PlanDashboardProps {
   onRemoveFood: (mealId: string, itemIndex: number) => void;
   onRebalanceMenu: (variant: 'A' | 'B') => void;
   onResetMenu: () => void;
+  onBlockFood: (foodId: string) => void;
+  onUnblockFood: (foodId: string) => void;
 }
 
 type DashboardTab = 'visao' | 'treino' | 'alimentacao' | 'timer' | 'evolucao' | 'compras';
@@ -140,11 +145,15 @@ export function PlanDashboard({
   onRemoveFood,
   onRebalanceMenu,
   onResetMenu,
+  onBlockFood,
+  onUnblockFood,
 }: PlanDashboardProps) {
   const [tab, setTab] = useState<DashboardTab>('visao');
   const [selectedWorkoutIdx, setSelectedWorkoutIdx] = useState<number | 'all'>('all');
   const [copiedShop, setCopiedShop] = useState(false);
   const [showDossierPreview, setShowDossierPreview] = useState(false);
+  const [activeMenuVariant, setActiveMenuVariant] = useState<'A' | 'B'>('A');
+  const [liveDay, setLiveDay] = useState<WorkoutDay | null>(null);
   const [quickRest, setQuickRest] = useState<{ seconds: number; exerciseName: string; triggerId: number } | null>(
     null
   );
@@ -175,7 +184,12 @@ export function PlanDashboard({
   const isoTest = tafAssessment?.items.find((i) => i.key === 'barra_isometria_s');
 
   const handleDownloadXlsx = () => {
-    const bytes = buildTreininhoWorkbookBytes(plan);
+    const bytes = buildTreininhoWorkbookBytes(plan, {
+      logs,
+      swappedExercises: checklists.swappedExercises,
+      exerciseLoads: checklists.exerciseLoads,
+      completedExercises: checklists.exercises,
+    });
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
     const blob = new Blob([buffer], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -472,7 +486,13 @@ export function PlanDashboard({
                   Imprimir / PDF agora
                 </button>
               </div>
-              <PrintableDossier plan={plan} previewMode />
+              <PrintableDossier
+                plan={plan}
+                previewMode
+                menuVariant={activeMenuVariant}
+                swappedExercises={checklists.swappedExercises}
+                exerciseLoads={checklists.exerciseLoads}
+              />
             </section>
           ) : null}
 
@@ -814,10 +834,19 @@ export function PlanDashboard({
                           <h3 className="mt-2 text-lg font-extrabold text-white">{day.title}</h3>
                           <p className="text-xs text-slate-400">Foco: {day.focus}</p>
                         </div>
-                        <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2 text-right font-mono text-xs tabular-nums">
-                          <div className="text-[10px] uppercase text-slate-500">Progresso</div>
-                          <div className="font-extrabold text-emerald-300">
-                            {dayDone}/{day.exercises.length} feitos
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setLiveDay(day)}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-md shadow-emerald-500/20 transition hover:bg-emerald-300 active:scale-[0.98]"
+                          >
+                            <Play className="h-3.5 w-3.5 fill-current" /> Iniciar Treino Ao Vivo
+                          </button>
+                          <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-1.5 text-right font-mono text-xs tabular-nums">
+                            <div className="text-[10px] uppercase text-slate-500">Progresso</div>
+                            <div className="font-extrabold text-emerald-300">
+                              {dayDone}/{day.exercises.length} feitos
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -837,9 +866,12 @@ export function PlanDashboard({
                         {day.exercises.map((ex, idx) => {
                           const checkKey = `${day.dayLabel}_${idx}`;
                           const done = !!checklists.exercises[checkKey];
+                          const isSwapped = !!checklists.swappedExercises[checkKey];
+                          const activeName = isSwapped ? ex.substitute : ex.name;
+                          const loadVal = checklists.exerciseLoads[checkKey] ?? '';
                           const blk = BLOCK_STYLE[ex.block];
                           const restSec = parseRestSeconds(ex.rest);
-                          const animKind = inferExerciseAnimation(ex.name, ex.focusTag);
+                          const animKind = inferExerciseAnimation(activeName, ex.focusTag);
 
                           return (
                             <div
@@ -855,7 +887,12 @@ export function PlanDashboard({
                                 <div className="flex shrink-0 flex-col items-center gap-2">
                                   <button
                                     type="button"
-                                    onClick={() => setActiveExerciseGuide({ exercise: ex, kind: animKind })}
+                                    onClick={() =>
+                                      setActiveExerciseGuide({
+                                        exercise: { ...ex, name: activeName },
+                                        kind: animKind,
+                                      })
+                                    }
                                     title="Ampliar guia biomecânico animado"
                                     className="group relative rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-400/60"
                                   >
@@ -868,7 +905,7 @@ export function PlanDashboard({
                                   <div className="flex w-full items-center justify-center gap-1.5">
                                     <button
                                       type="button"
-                                      aria-label={`Marcar ${ex.name} como concluído`}
+                                      aria-label={`Marcar ${activeName} como concluído`}
                                       onClick={() =>
                                         onUpdateChecklists((prev) => ({
                                           ...prev,
@@ -886,7 +923,12 @@ export function PlanDashboard({
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => setActiveExerciseGuide({ exercise: ex, kind: animKind })}
+                                      onClick={() =>
+                                        setActiveExerciseGuide({
+                                          exercise: { ...ex, name: activeName },
+                                          kind: animKind,
+                                        })
+                                      }
                                       className="inline-flex items-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-sky-200 transition hover:bg-sky-500/20"
                                     >
                                       <Eye className="h-3 w-3" /> Guia
@@ -904,6 +946,11 @@ export function PlanDashboard({
                                         <span className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold ${blk.badge}`}>
                                           {blk.label}
                                         </span>
+                                        {isSwapped ? (
+                                          <span className="rounded-md border border-sky-400/50 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-200">
+                                            SUBSTITUTO ATIVO
+                                          </span>
+                                        ) : null}
                                         <span className="font-mono text-[10px] text-slate-400">{ex.focusTag}</span>
                                       </div>
                                       <h4
@@ -911,7 +958,7 @@ export function PlanDashboard({
                                           done ? 'text-slate-400 line-through' : 'text-white'
                                         }`}
                                       >
-                                        {ex.name}
+                                        {activeName}
                                       </h4>
                                     </div>
 
@@ -924,7 +971,7 @@ export function PlanDashboard({
                                         onClick={() => {
                                           setQuickRest({
                                             seconds: restSec,
-                                            exerciseName: `${ex.code} · ${ex.name}`,
+                                            exerciseName: `${ex.code} · ${activeName}`,
                                             triggerId: Date.now(),
                                           });
                                           setTab('timer');
@@ -947,16 +994,59 @@ export function PlanDashboard({
                                     <strong className="text-slate-100">Execução:</strong> {ex.cue}
                                   </p>
 
+                                  {/* Barra de Carga / Marca + Trocar Substituto em 1 clique */}
+                                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                                    <label className="flex min-w-[200px] flex-1 items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-[11px]">
+                                      <span className="shrink-0 font-mono text-[10px] font-bold uppercase text-slate-500">
+                                        Carga / Marca:
+                                      </span>
+                                      <input
+                                        type="text"
+                                        value={loadVal}
+                                        onChange={(e) => {
+                                          const val = e.target.value;
+                                          onUpdateChecklists((prev) => ({
+                                            ...prev,
+                                            exerciseLoads: { ...prev.exerciseLoads, [checkKey]: val },
+                                          }));
+                                        }}
+                                        placeholder="Ex.: 40 kg · 10 reps ou 7 barras limpas"
+                                        className="w-full bg-transparent text-xs text-white placeholder:text-slate-600 focus:outline-none"
+                                      />
+                                    </label>
+
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        onUpdateChecklists((prev) => ({
+                                          ...prev,
+                                          swappedExercises: {
+                                            ...prev.swappedExercises,
+                                            [checkKey]: !prev.swappedExercises[checkKey],
+                                          },
+                                        }))
+                                      }
+                                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition ${
+                                        isSwapped
+                                          ? 'border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                                          : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-sky-400/60 hover:text-sky-200'
+                                      }`}
+                                    >
+                                      <ArrowRightLeft className="h-3 w-3" />
+                                      {isSwapped ? 'Voltar ao Original' : 'Usar Substituto'}
+                                    </button>
+                                  </div>
+
                                   <details className="mt-2.5 rounded-xl border border-slate-800/80 bg-slate-900/50 px-3 py-2 text-xs">
                                     <summary className="font-mono text-[10px] font-bold uppercase tracking-wider text-sky-300">
-                                      Ver Substituto Rápido &amp; Regra de Progressão
+                                      Ver {isSwapped ? 'Exercício Original' : 'Substituto Rápido'} &amp; Regra de Progressão
                                     </summary>
                                     <div className="mt-2 grid gap-2 border-t border-slate-800/70 pt-2 sm:grid-cols-2">
                                       <div>
                                         <span className="font-mono text-[10px] font-bold uppercase text-sky-400">
-                                          Substituto (aparelho ocupado)
+                                          {isSwapped ? 'Exercício Original' : 'Substituto (aparelho ocupado)'}
                                         </span>
-                                        <p className="mt-0.5 text-slate-300">{ex.substitute}</p>
+                                        <p className="mt-0.5 text-slate-300">{isSwapped ? ex.name : ex.substitute}</p>
                                       </div>
                                       <div>
                                         <span className="font-mono text-[10px] font-bold uppercase text-emerald-400">
@@ -1019,6 +1109,11 @@ export function PlanDashboard({
               <NutritionStudio
                 nutrition={nutrition}
                 physiology={physiology}
+                activeVariant={activeMenuVariant}
+                onVariantChange={setActiveMenuVariant}
+                dislikedFoodIds={checklists.dislikedFoodIds}
+                onBlockFood={onBlockFood}
+                onUnblockFood={onUnblockFood}
                 onSwapFood={onSwapFood}
                 onUpdateGrams={onUpdateFoodGrams}
                 onAddFood={onAddFood}
@@ -1036,6 +1131,16 @@ export function PlanDashboard({
                 cooperPace={workout.cooperPace}
                 isoTargetSec={isoTest?.minimumTarget ?? 20}
                 quickRestRequest={quickRest}
+                onSaveCooperResult={(distanceMeters, laps) => {
+                  const entry = {
+                    dateIso: new Date().toISOString(),
+                    weightKg: profile.weightKg,
+                    note: `Simulado Cooper via Cronômetro Tático (${laps} volta(s) · ${distanceMeters}m)`,
+                    scores: { corrida_12min_m: distanceMeters },
+                  };
+                  onAddLog(entry);
+                  onSyncLogToProfile({ ...entry, id: `cooper_${Date.now()}` });
+                }}
               />
             </div>
           ) : null}
@@ -1249,8 +1354,32 @@ export function PlanDashboard({
         ) : null}
       </NativeDialog>
 
+      {/* MODAL MODO TREINO AO VIVO (HANDS-FREE) */}
+      <LiveWorkoutModal
+        day={liveDay}
+        checklists={checklists}
+        onClose={() => setLiveDay(null)}
+        onMarkExerciseDone={(checkKey, done) =>
+          onUpdateChecklists((prev) => ({
+            ...prev,
+            exercises: { ...prev.exercises, [checkKey]: done },
+          }))
+        }
+        onUpdateLoad={(checkKey, loadText) =>
+          onUpdateChecklists((prev) => ({
+            ...prev,
+            exerciseLoads: { ...prev.exerciseLoads, [checkKey]: loadText },
+          }))
+        }
+      />
+
       {/* VERSÃO IMPRESSÃO NATIVA A4 */}
-      <PrintableDossier plan={plan} />
+      <PrintableDossier
+        plan={plan}
+        menuVariant={activeMenuVariant}
+        swappedExercises={checklists.swappedExercises}
+        exerciseLoads={checklists.exerciseLoads}
+      />
     </>
   );
 }

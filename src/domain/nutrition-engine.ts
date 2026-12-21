@@ -664,7 +664,69 @@ export function rebalanceMenuToTarget(plan: NutritionPlan, variant: 'A' | 'B'): 
   );
 }
 
+/**
+ * Bloqueia um alimento por gosto pessoal ("não gosto"), substituindo todas as suas ocorrências
+ * em Cardápio A e B por alternativas seguras (sem alérgenos e fora da lista de aversões)
+ * e removendo-o das opções de troca e da lista de compras.
+ */
+export function blockFoodAndReplace(
+  plan: NutritionPlan,
+  foodId: string,
+  dislikedFoodIds: readonly string[]
+): NutritionPlan {
+  const blocked = new Set([...dislikedFoodIds, foodId]);
+  const allowedFoods = FOODS_TACO_DB.filter(
+    (f) => isFoodAllowed(f, plan.activeRestrictions) && !blocked.has(f.id)
+  );
+
+  const sanitizeMeals = (list: PlannedMeal[]): PlannedMeal[] =>
+    list.map((meal) => {
+      const nextItems: PlannedFoodPortion[] = [];
+      for (const item of meal.items) {
+        const candidates = findCandidates(allowedFoods, meal.slot, item.category);
+        if (blocked.has(item.foodId)) {
+          const fallback =
+            candidates[0] ?? allowedFoods.find((f) => f.category === item.category) ?? null;
+          if (fallback) {
+            const equivalentGrams =
+              fallback.kcalPer100g > 0
+                ? (item.kcal / fallback.kcalPer100g) * 100
+                : fallback.defaultPortionG;
+            nextItems.push(buildPortionWithAlternatives(fallback, equivalentGrams, candidates));
+          } else if (meal.items.length === 1) {
+            // Mantém somente se for o último item da refeição sem substituto no catálogo
+            nextItems.push({
+              ...item,
+              alternatives: item.alternatives.filter((a) => !blocked.has(a.foodId)),
+            });
+          }
+        } else {
+          const origFood = allowedFoods.find((f) => f.id === item.foodId);
+          nextItems.push({
+            ...item,
+            alternatives: origFood
+              ? buildPortionWithAlternatives(origFood, item.grams, candidates).alternatives
+              : item.alternatives.filter((a) => !blocked.has(a.foodId)),
+          });
+        }
+      }
+      const safeItems = nextItems.length > 0 ? nextItems : meal.items;
+      return {
+        ...meal,
+        items: safeItems,
+        prepTip: buildSafePrepTip(meal.slot, safeItems),
+        ...sumMeal(safeItems),
+      };
+    });
+
+  return finalizeNutritionMutation(plan, sanitizeMeals(plan.meals), sanitizeMeals(plan.alternateMeals));
+}
+
 /** Retorna todo o catálogo seguro para busca/adição no estúdio de cardápio */
-export function getAllowedFoodsCatalog(restrictions: readonly DietaryRestriction[]): FoodItem[] {
-  return FOODS_TACO_DB.filter((f) => isFoodAllowed(f, restrictions));
+export function getAllowedFoodsCatalog(
+  restrictions: readonly DietaryRestriction[],
+  dislikedFoodIds: readonly string[] = []
+): FoodItem[] {
+  const blocked = new Set(dislikedFoodIds);
+  return FOODS_TACO_DB.filter((f) => isFoodAllowed(f, restrictions) && !blocked.has(f.id));
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FOODS_TACO_DB, isFoodAllowed } from '@/data/foods-taco';
 import {
   addMealItem,
+  blockFoodAndReplace,
   generateNutritionPlan,
   rebalanceMenuToTarget,
   removeMealItem,
@@ -366,5 +367,58 @@ describe('Treininho Core — Persistência de Cardápio & Importação Backup LG
     // JSON corrompido ou perfil inválido falha de forma controlada
     expect(parseBackupJson('{invalido').ok).toBe(false);
     expect(parseBackupJson(JSON.stringify({ currentProfile: { age: 3 } })).ok).toBe(false);
+  });
+});
+
+describe('Treininho Core — Aversões Livres & Exportação Excel 5 Abas (P1)', () => {
+  it('bloqueia alimento por gosto pessoal em A/B, alternativas e compras sem vazar alérgenos', () => {
+    const profile: UserProfile = {
+      ...DEFAULT_USER_PROFILE,
+      restrictions: ['lactose'],
+    };
+    const phys = computePhysiology(profile);
+    const plan = generateNutritionPlan(profile, phys);
+    const targetFoodId = plan.meals[0].items[0].foodId;
+
+    const updated = blockFoodAndReplace(plan, targetFoodId, [targetFoodId]);
+    const allIds = [...updated.meals, ...updated.alternateMeals].flatMap((m) =>
+      m.items.map((it) => it.foodId)
+    );
+    expect(allIds).not.toContain(targetFoodId);
+    expect(updated.shoppingList.map((s) => s.foodId)).not.toContain(targetFoodId);
+
+    // Garante que o substituto escolhido respeitou lactose zero
+    const foodMap = new Map(FOODS_TACO_DB.map((f) => [f.id, f]));
+    for (const id of allIds) {
+      expect(isFoodAllowed(foodMap.get(id)!, ['lactose'])).toBe(true);
+    }
+  });
+
+  it('exporta Excel com 5 abas incluindo Cardapio B, cargas, substitutos e histórico de simulados', () => {
+    const plan = generateCompletePlan({
+      ...DEFAULT_USER_PROFILE,
+      mode: 'taf',
+      tafExam: 'prf',
+    });
+    const bytes = buildTreininhoWorkbookBytes(plan, {
+      swappedExercises: { 'Treino 1_0': true },
+      exerciseLoads: { 'Treino 1_0': '65 kg · 4x8' },
+      completedExercises: { 'Treino 1_0': true },
+      logs: [
+        {
+          id: 'log_p1',
+          dateIso: '2026-12-21T12:30:00Z',
+          weightKg: 77.5,
+          note: 'Simulado pista 400m',
+          scores: { corrida_12min_m: 2450 },
+        },
+      ],
+    });
+    const decoded = new TextDecoder().decode(bytes);
+    expect(decoded).toContain('Cardapio B (Alt)');
+    expect(decoded).toContain('65 kg');
+    expect(decoded).toContain('(Subst.)');
+    expect(decoded).toContain('[X]');
+    expect(decoded).toContain('Simulado pista 400m');
   });
 });

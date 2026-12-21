@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  CheckCircle2,
   Flag,
   Pause,
   Play,
@@ -21,6 +22,7 @@ interface TacticalTimerProps {
   cooperPace: CooperPaceGuide | null;
   isoTargetSec?: number;
   quickRestRequest?: { seconds: number; exerciseName: string; triggerId: number } | null;
+  onSaveCooperResult?: (distanceMeters: number, laps: number) => void;
 }
 
 interface WakeLockSentinelLike {
@@ -39,12 +41,15 @@ export function TacticalTimer({
   cooperPace,
   isoTargetSec = 20,
   quickRestRequest,
+  onSaveCooperResult,
 }: TacticalTimerProps) {
   const [mode, setMode] = useState<TimerMode>('cooper');
   const [running, setRunning] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [wakeLockActive, setWakeLockActive] = useState(false);
+  const [cooperManualDist, setCooperManualDist] = useState('');
+  const [cooperSavedMsg, setCooperSavedMsg] = useState(false);
 
   // Singleton de AudioContext (evita vazamento e bloqueio após 6 bips no navegador)
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -583,14 +588,45 @@ export function TacticalTimer({
         ) : null}
 
         {mode === 'cooper' ? (
-          <div className="flex flex-wrap items-center gap-3 text-slate-300">
-            <span>
-              Ritmo-alvo: <strong className="font-mono text-emerald-300">{cooperPace?.targetPacePerKm ?? '5:00 /km'}</strong>
-            </span>
-            <span>·</span>
-            <span>
-              Volta 400m: <strong className="font-mono text-amber-300">{targetLapSec}s</strong>
-            </span>
+          <div className="flex w-full flex-wrap items-center justify-between gap-3 text-slate-300">
+            <div className="flex flex-wrap items-center gap-3">
+              <span>
+                Ritmo-alvo: <strong className="font-mono text-emerald-300">{cooperPace?.targetPacePerKm ?? '5:00 /km'}</strong>
+              </span>
+              <span>·</span>
+              <span>
+                Volta 400m: <strong className="font-mono text-amber-300">{targetLapSec}s</strong>
+              </span>
+            </div>
+
+            {onSaveCooperResult && (laps > 0 || elapsedSec >= 720) ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="number"
+                  min={400}
+                  max={5000}
+                  step={50}
+                  value={cooperManualDist || String(laps > 0 ? laps * 400 : cooperPace?.targetDistanceM ?? 2200)}
+                  onChange={(e) => setCooperManualDist(e.target.value)}
+                  aria-label="Distância total em metros"
+                  className="w-24 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-xs tabular-nums text-white focus:border-emerald-400 focus:outline-none"
+                />
+                <span className="font-mono text-[11px] text-slate-400">m</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const dist = Number(cooperManualDist) || (laps > 0 ? laps * 400 : cooperPace?.targetDistanceM ?? 2200);
+                    onSaveCooperResult(dist, laps);
+                    setCooperSavedMsg(true);
+                    setTimeout(() => setCooperSavedMsg(false), 3000);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-300"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {cooperSavedMsg ? 'Salvo no Diário!' : 'Salvar no Diário & Semáforo'}
+                </button>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
