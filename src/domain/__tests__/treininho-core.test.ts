@@ -1,0 +1,221 @@
+import { describe, expect, it } from 'vitest';
+import { FOODS_TACO_DB, isFoodAllowed } from '@/data/foods-taco';
+import { generateNutritionPlan, swapMealItem } from '@/domain/nutrition-engine';
+import {
+  calculateBmi,
+  calculateBmrMifflin,
+  calculateHrZones,
+  computePhysiology,
+  estimateVo2FromCooper,
+} from '@/domain/physiology';
+import { DEFAULT_USER_PROFILE, generateCompletePlan } from '@/domain/plan-generator';
+import { evaluateTafReadiness } from '@/domain/taf-catalog';
+import type { DietaryRestriction, UserProfile } from '@/domain/types';
+import { buildTreininhoWorkbookBytes } from '@/export/xlsx-writer';
+
+describe('Treininho Core — Fisiologia & Guardrails de Segurança', () => {
+  it('calcula IMC, TMB Mifflin-St Jeor, Zonas FC e VO2 Cooper corretamente', () => {
+    expect(calculateBmi(78, 176).bmi).toBe(25.2);
+    // Mifflin masculino: 10*78 + 6.25*176 - 5*26 + 5 = 780 + 1100 - 130 + 5 = 1755
+    expect(calculateBmrMifflin(78, 176, 26, 'masculino')).toBe(1755);
+
+    const zones = calculateHrZones(26, 60);
+    expect(zones).toHaveLength(5);
+    expect(zones[1].minBpm).toBeLessThan(zones[1].maxBpm);
+    expect(zones[4].maxBpm).toBe(190); // Tanaka: round(208 - 0.7*26) = 190
+
+    const vo2 = estimateVo2FromCooper(2400, 'masculino');
+    expect(vo2.vo2Max).toBeCloseTo(42.4, 1);
+  });
+
+  it('aplica piso calórico de segurança em perfis leves em emagrecimento', () => {
+    const lightFemale: UserProfile = {
+      ...DEFAULT_USER_PROFILE,
+      sex: 'feminino',
+      age: 42,
+      heightCm: 152,
+      weightKg: 46,
+      dailyActivity: 'sedentario',
+      daysPerWeek: 2,
+      sessionMinutes: 30,
+      mode: 'saude',
+      healthGoal: 'emagrecimento',
+    };
+    const phys = computePhysiology(lightFemale);
+    expect(phys.targetKcal).toBeGreaterThanOrEqual(1200);
+  });
+
+  it('trava intensidade do treino quando PAR-Q possui alerta médico', () => {
+    const profileWithAlert: UserProfile = {
+      ...DEFAULT_USER_PROFILE,
+      mode: 'saude',
+      healthGoal: 'vo2_max',
+      parq: {
+        chestPainOrHeartCondition: true,
+        dizzinessOrFainting: false,
+        boneOrJointProblem: false,
+        medicalRestriction: false,
+      },
+    };
+    const plan = generateCompletePlan(profileWithAlert);
+    expect(plan.physiology.parqAlert).toBe(true);
+    expect(plan.workout.intensityGuardrail).toContain('PAR-Q');
+    // Não deve prescrever protocolo máximo Z4-Z5 quando há alerta cardíaco
+    const titles = plan.workout.days.map((d) => d.title).join(' ');
+    expect(titles).not.toContain('Norueguês');
+  });
+});
+
+describe('Treininho Core — Editais TAF (PF, PRF, PM, PC & Custom)', () => {
+  it('avalia PF masculino com natação e feminino com isometria na barra', () => {
+    const pfMale = evaluateTafReadiness({
+      ...DEFAULT_USER_PROFILE,
+      mode: 'taf',
+      sex: 'masculino',
+      tafExam: 'pf',
+      tafCurrentScores: {
+        barra_dinamica: 1,
+        impulsao_cm: 220,
+        natacao_50m_s: 48,
+        corrida_12min_m: 2350,
+      },
+    });
+    expect(pfMale).not.toBeNull();
+    const keysM = pfMale!.items.map((i) => i.key);
+    expect(keysM).toContain('natacao_50m_s');
+    expect(keysM).toContain('barra_dinamica');
+    expect(keysM).not.toContain('barra_isometria_s');
+    expect(pfMale!.items.find((i) => i.key === 'barra_dinamica')?.status).toBe('critico');
+    expect(pfMale!.items.find((i) => i.key === 'natacao_50m_s')?.status).toBe('evolucao');
+    expect(pfMale!.items.find((i) => i.key === 'corrida_12min_m')?.status).toBe('apto');
+
+    const pfFemale = evaluateTafReadiness({
+      ...DEFAULT_USER_PROFILE,
+      mode: 'taf',
+      sex: 'feminino',
+      tafExam: 'pf',
+      tafCurrentScores: { barra_isometria_s: 20, impulsao_cm: 170, natacao_50m_s: 48, corrida_12min_m: 1950 },
+    });
+    const keysF = pfFemale!.items.map((i) => i.key);
+    expect(keysF).toContain('barra_isometria_s');
+    expect(keysF).not.toContain('barra_dinamica');
+    expect(pfFemale!.overallStatus).toBe('apto');
+  });
+
+  it('suporta edital customizado com provas e metas escolhidas pelo candidato', () => {
+    const custom = evaluateTafReadiness({
+      ...DEFAULT_USER_PROFILE,
+      mode: 'taf',
+      tafExam: 'custom',
+      tafCustomTargets: [
+        { key: 'flexao_braco', enabled: true, target: 30 },
+        { key: 'corrida_12min_m', enabled: true, target: 2500 },
+        { key: 'natacao_50m_s', enabled: false, target: 40 },
+      ],
+      tafCurrentScores: { flexao_braco: 32, corrida_12min_m: 2100 },
+    });
+    expect(custom!.items).toHaveLength(2);
+    expect(custom!.items.find((i) => i.key === 'flexao_braco')?.status).toBe('apto');
+    expect(custom!.items.find((i) => i.key === 'corrida_12min_m')?.status).toBe('evolucao');
+  });
+});
+
+describe('Treininho Core — Nutrição & Segurança Zero-Alérgeno', () => {
+  const allergyScenarios: Array<{ restrictions: DietaryRestriction[] }> = [
+    { restrictions: ['lactose'] },
+    { restrictions: ['peixe'] },
+    { restrictions: ['gluten'] },
+    { restrictions: ['ovo'] },
+    { restrictions: ['amendoim', 'oleaginosas'] },
+    { restrictions: ['lactose', 'peixe', 'gluten', 'ovo'] },
+    { restrictions: ['vegetariano', 'lactose'] },
+    { restrictions: ['vegano', 'soja', 'amendoim', 'oleaginosas', 'gluten'] },
+    { restrictions: ['carne_vermelha', 'carne_suina', 'frango', 'peixe'] },
+  ];
+
+  it.each(allergyScenarios)(
+    'garante 0%% de vazamento de itens restritos em refeições, trocas e compras para $restrictions',
+    ({ restrictions }) => {
+      const profile: UserProfile = {
+        ...DEFAULT_USER_PROFILE,
+        mealsPerDay: 5,
+        restrictions,
+      };
+      const phys = computePhysiology(profile);
+      const nutrition = generateNutritionPlan(profile, phys);
+
+      expect(nutrition.meals).toHaveLength(5);
+      expect(nutrition.actualKcal).toBeGreaterThan(900);
+      expect(nutrition.shoppingList.length).toBeGreaterThan(0);
+
+      for (const meal of nutrition.meals) {
+        expect(meal.items.length).toBeGreaterThan(0);
+        for (const portion of meal.items) {
+          const food = FOODS_TACO_DB.find((f) => f.id === portion.foodId);
+          expect(food).toBeDefined();
+          expect(isFoodAllowed(food!, restrictions)).toBe(true);
+
+          for (const alt of portion.alternatives) {
+            const altFood = FOODS_TACO_DB.find((f) => f.id === alt.foodId);
+            expect(altFood).toBeDefined();
+            expect(isFoodAllowed(altFood!, restrictions)).toBe(true);
+          }
+        }
+      }
+
+      for (const shop of nutrition.shoppingList) {
+        const food = FOODS_TACO_DB.find((f) => f.id === shop.foodId);
+        expect(isFoodAllowed(food!, restrictions)).toBe(true);
+      }
+    }
+  );
+
+  it('permite troca de alimento em 1 clique e bloqueia troca por item proibido', () => {
+    const profile: UserProfile = {
+      ...DEFAULT_USER_PROFILE,
+      restrictions: ['lactose', 'peixe'],
+    };
+    const phys = computePhysiology(profile);
+    const plan = generateNutritionPlan(profile, phys);
+    const almoco = plan.meals.find((m) => m.slot === 'almoco')!;
+    const firstAlt = almoco.items[0].alternatives[0];
+    expect(firstAlt).toBeDefined();
+
+    // Troca permitida funciona e atualiza lista de compras
+    const swapped = swapMealItem(plan, almoco.id, 0, firstAlt.foodId);
+    expect(swapped.meals.find((m) => m.id === almoco.id)!.items[0].foodId).toBe(firstAlt.foodId);
+
+    // Tentativa de injetar item proibido (tilápia quando 'peixe' está restrito) é bloqueada
+    const blocked = swapMealItem(swapped, almoco.id, 0, 'tilapia_grelhada');
+    expect(blocked.meals.find((m) => m.id === almoco.id)!.items[0].foodId).toBe(firstAlt.foodId);
+  });
+});
+
+describe('Treininho Core — Exportação Planilha Excel (.xlsx OOXML)', () => {
+  it('gera arquivo .xlsx ZIP válido com 4 abas, fórmulas SUM e sem itens proibidos', () => {
+    const plan = generateCompletePlan({
+      ...DEFAULT_USER_PROFILE,
+      mode: 'taf',
+      tafExam: 'pf',
+      restrictions: ['lactose', 'peixe'],
+    });
+    const bytes = buildTreininhoWorkbookBytes(plan);
+
+    // Assinatura mágica ZIP: PK\x03\x04
+    expect(bytes[0]).toBe(0x50);
+    expect(bytes[1]).toBe(0x4b);
+    expect(bytes[2]).toBe(0x03);
+    expect(bytes[3]).toBe(0x04);
+    expect(bytes.length).toBeGreaterThan(4000);
+
+    // Como usamos ZIP STORE sem compressão, o XML é auditável diretamente no buffer
+    const decoded = new TextDecoder().decode(bytes);
+    expect(decoded).toContain('Resumo e Metas');
+    expect(decoded).toContain('Treino Semanal');
+    expect(decoded).toContain('Sugestao Alimentar');
+    expect(decoded).toContain('TAF e Compras');
+    expect(decoded).toContain('<f>SUM(F2:F');
+    expect(decoded).not.toContain('Filé de tilápia');
+    expect(decoded).not.toContain('Queijo minas frescal');
+  });
+});

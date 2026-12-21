@@ -1,0 +1,18 @@
+{
+  "name": "Treininho — TAF, Saúde & Nutrição Adaptada",
+  "short_name": "Treininho",
+  "description": "Planejador Local-First de treinos para concursos (PF, PRF, PM, PC) e saúde, com sugestão alimentar filtrada por restrições e exportação Excel/PDF.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#10b981",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
