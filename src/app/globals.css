@@ -36,6 +36,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+button:not(:disabled),
+[role="radio"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

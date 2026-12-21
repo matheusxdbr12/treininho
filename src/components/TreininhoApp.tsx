@@ -32,6 +32,7 @@ export function TreininhoApp() {
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_USER_PROFILE);
   const [plan, setPlan] = useState<GeneratedPlan>(() => generateCompletePlan(DEFAULT_USER_PROFILE));
   const [view, setView] = useState<'wizard' | 'dashboard'>('wizard');
+  const [hasStoredProfile, setHasStoredProfile] = useState(false);
   const [savedProfiles, setSavedProfiles] = useState<SavedProfileEntry[]>([]);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
@@ -39,18 +40,18 @@ export function TreininhoApp() {
   const [snapshotLabel, setSnapshotLabel] = useState('');
 
   useEffect(() => {
-    const stored = loadLocalProfile();
-    setProfile(stored);
-    setPlan(generateCompletePlan(stored));
-    setSavedProfiles(loadSavedProfiles());
-
-    // Se o usuário já salvou um perfil antes, abre direto no Dashboard
-    if (typeof window !== 'undefined' && window.localStorage.getItem('treininho:v1:profile')) {
+    const storedRaw = window.localStorage.getItem('treininho:v1:profile');
+    if (storedRaw) {
+      const stored = loadLocalProfile();
+      setProfile(stored);
+      setPlan(generateCompletePlan(stored));
+      setHasStoredProfile(true);
       setView('dashboard');
     }
+    setSavedProfiles(loadSavedProfiles());
 
     // Service Worker PWA seguro apenas em produção
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
   }, []);
@@ -58,6 +59,7 @@ export function TreininhoApp() {
   const handleWizardComplete = (nextProfile: UserProfile) => {
     setProfile(nextProfile);
     saveLocalProfile(nextProfile);
+    setHasStoredProfile(true);
     setPlan(generateCompletePlan(nextProfile));
     setView('dashboard');
   };
@@ -100,6 +102,7 @@ export function TreininhoApp() {
   const handlePurgeAll = () => {
     purgeAllLocalData();
     setProfile(DEFAULT_USER_PROFILE);
+    setHasStoredProfile(false);
     setPlan(generateCompletePlan(DEFAULT_USER_PROFILE));
     setSavedProfiles([]);
     setConfirmPurge(false);
@@ -177,11 +180,7 @@ export function TreininhoApp() {
             <ProfileWizard
               initialProfile={profile}
               onComplete={handleWizardComplete}
-              onCancel={
-                typeof window !== 'undefined' && window.localStorage.getItem('treininho:v1:profile')
-                  ? () => setView('dashboard')
-                  : undefined
-              }
+              onCancel={hasStoredProfile ? () => setView('dashboard') : undefined}
             />
           </div>
         ) : (

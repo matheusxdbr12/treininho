@@ -181,7 +181,7 @@ export function generateNutritionPlan(
   const pickBest = (candidates: FoodItem[], mealIdx: number): FoodItem | null => {
     if (candidates.length === 0) return null;
     // Prioriza variedade entre almoço/jantar e menor custo quando empatado
-    const sorted = [...candidates].sort((a, b) => {
+    const sorted = candidates.toSorted((a, b) => {
       const ua = usedCounter.get(a.id) ?? 0;
       const ub = usedCounter.get(b.id) ?? 0;
       if (ua !== ub) return ua - ub;

@@ -252,29 +252,68 @@ export function ProfileWizard({ initialProfile, onComplete, onCancel }: ProfileW
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-medium text-slate-300">Atividade diária fora do treino (trabalho/estudo)</p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <p id="daily-activity-label" className="text-xs font-medium text-slate-300">
+                  Atividade diária fora do treino (trabalho/estudo)
+                </p>
+                <span className="font-mono text-[11px] text-emerald-300">
+                  Selecionado:{' '}
+                  <strong>
+                    {draft.dailyActivity === 'sedentario'
+                      ? 'Sentado / Escritório'
+                      : draft.dailyActivity === 'leve'
+                        ? 'Leve (caminha pouco)'
+                        : draft.dailyActivity === 'moderado'
+                          ? 'Moderada (em pé)'
+                          : 'Trabalho braçal'}
+                  </strong>
+                </span>
+              </div>
+              <div
+                role="radiogroup"
+                aria-labelledby="daily-activity-label"
+                className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+              >
                 {(
                   [
-                    ['sedentario', 'Sentado / Escritório'],
-                    ['leve', 'Leve (caminha pouco)'],
-                    ['moderado', 'Moderada (em pé)'],
-                    ['intenso', 'Trabalho braçal'],
-                  ] as Array<[DailyActivity, string]>
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setDraft({ ...draft, dailyActivity: id })}
-                    className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
-                      draft.dailyActivity === id
-                        ? 'border-emerald-500 bg-emerald-500/15 text-emerald-100'
-                        : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
+                    ['sedentario', 'Sentado / Escritório', 'Home office, PC ou estudo (~1,2×)'],
+                    ['leve', 'Leve (caminha pouco)', 'Deslocamentos curtos no dia (~1,3×)'],
+                    ['moderado', 'Moderada (em pé)', 'Atendimento, rondas ou loja (~1,5×)'],
+                    ['intenso', 'Trabalho braçal', 'Esforço físico constante (~1,6×)'],
+                  ] as Array<[DailyActivity, string, string]>
+                ).map(([id, label, hint]) => {
+                  const selected = draft.dailyActivity === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setDraft((prev) => ({ ...prev, dailyActivity: id }))}
+                      className={`flex cursor-pointer flex-col justify-between rounded-xl border p-3 text-left transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                        selected
+                          ? 'border-emerald-400 bg-emerald-500/20 text-white ring-2 ring-emerald-400/50 shadow-md shadow-emerald-500/15'
+                          : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-600 hover:bg-slate-900'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold">{label}</span>
+                        <span
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                            selected
+                              ? 'border-emerald-300 bg-emerald-400 text-slate-950'
+                              : 'border-slate-600 bg-slate-900'
+                          }`}
+                        >
+                          {selected ? <Check className="h-3 w-3 stroke-[3]" /> : null}
+                        </span>
+                      </div>
+                      <span className={`mt-1 text-[11px] ${selected ? 'text-emerald-100/90' : 'text-slate-500'}`}>
+                        {hint}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
