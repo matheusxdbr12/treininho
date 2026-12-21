@@ -3,11 +3,9 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
-  ArrowRightLeft,
   CalendarDays,
   Check,
   CheckCircle2,
-  ChefHat,
   Clock,
   Copy,
   Droplets,
@@ -18,10 +16,9 @@ import {
   Gauge,
   HeartPulse,
   LayoutDashboard,
-  Pill,
+  Maximize2,
   Plus,
   Printer,
-  RefreshCw,
   RotateCcw,
   ShieldCheck,
   ShoppingCart,
@@ -35,11 +32,18 @@ import { RESTRICTION_LABELS } from '@/data/foods-taco';
 import type { FoodCategory, GeneratedPlan, ShoppingItem, WorkoutExercise } from '@/domain/types';
 import { buildTreininhoWorkbookBytes } from '@/export/xlsx-writer';
 import type { LocalChecklistsState, ProgressLogEntry } from '@/lib/storage';
+import { NativeDialog } from './NativeDialog';
+import { NutritionStudio } from './NutritionStudio';
 import { PrintableDossier } from './PrintableDossier';
 import { ProgressJournal } from './ProgressJournal';
 import { SpotlightCard } from './SpotlightCard';
 import { TacticalTimer } from './TacticalTimer';
-import { ExerciseModelSvg, inferExerciseAnimation } from './ExerciseModelSvg';
+import {
+  EXERCISE_GUIDES,
+  ExerciseModelSvg,
+  inferExerciseAnimation,
+  type ExerciseAnimKind,
+} from './ExerciseModelSvg';
 import { HeroPulseBackdrop } from './HeroPulseBackdrop';
 import { HeartZoneSpectrum, MacroDonut, ReadinessRing, TafRadarChart } from './TelemetryCharts';
 import { WhatIfSimulator } from './WhatIfSimulator';
@@ -54,6 +58,11 @@ interface PlanDashboardProps {
   onSyncLogToProfile: (entry: ProgressLogEntry) => void;
   onEditProfile: () => void;
   onSwapFood: (mealId: string, itemIndex: number, newFoodId: string) => void;
+  onUpdateFoodGrams: (mealId: string, itemIndex: number, grams: number) => void;
+  onAddFood: (mealId: string, foodId: string) => void;
+  onRemoveFood: (mealId: string, itemIndex: number) => void;
+  onRebalanceMenu: (variant: 'A' | 'B') => void;
+  onResetMenu: () => void;
 }
 
 type DashboardTab = 'visao' | 'treino' | 'alimentacao' | 'timer' | 'evolucao' | 'compras';
@@ -126,24 +135,25 @@ export function PlanDashboard({
   onSyncLogToProfile,
   onEditProfile,
   onSwapFood,
+  onUpdateFoodGrams,
+  onAddFood,
+  onRemoveFood,
+  onRebalanceMenu,
+  onResetMenu,
 }: PlanDashboardProps) {
   const [tab, setTab] = useState<DashboardTab>('visao');
   const [selectedWorkoutIdx, setSelectedWorkoutIdx] = useState<number | 'all'>('all');
-  const [menuVariant, setMenuVariant] = useState<'A' | 'B'>('A');
   const [copiedShop, setCopiedShop] = useState(false);
-  const [swappedNotice, setSwappedNotice] = useState<string | null>(null);
   const [showDossierPreview, setShowDossierPreview] = useState(false);
   const [quickRest, setQuickRest] = useState<{ seconds: number; exerciseName: string; triggerId: number } | null>(
     null
   );
+  const [activeExerciseGuide, setActiveExerciseGuide] = useState<{
+    exercise: WorkoutExercise;
+    kind: ExerciseAnimKind;
+  } | null>(null);
 
   const { profile, physiology, tafAssessment, workout, nutrition } = plan;
-  const activeMeals = menuVariant === 'A' ? nutrition.meals : nutrition.alternateMeals;
-  const activeMenuKcal = activeMeals.reduce((s, m) => s + m.totalKcal, 0);
-  const activeMenuProt = Number(activeMeals.reduce((s, m) => s + m.totalProteinG, 0).toFixed(1));
-  const activeMenuCarb = Number(activeMeals.reduce((s, m) => s + m.totalCarbsG, 0).toFixed(1));
-  const activeMenuFat = Number(activeMeals.reduce((s, m) => s + m.totalFatG, 0).toFixed(1));
-  const activeMenuFiber = Number(activeMeals.reduce((s, m) => s + m.totalFiberG, 0).toFixed(1));
 
   const visibleDays =
     selectedWorkoutIdx === 'all' ? workout.days : [workout.days[selectedWorkoutIdx]].filter(Boolean);
@@ -840,27 +850,47 @@ export function PlanDashboard({
                               }`}
                             >
                               <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                                {/* Modelo Biomecânico Animado SVG */}
-                                <div className="flex shrink-0 items-center gap-3 sm:flex-col">
-                                  <ExerciseModelSvg kind={animKind} size={76} />
+                                {/* Modelo Biomecânico Animado SVG Explicativo */}
+                                <div className="flex shrink-0 flex-col items-center gap-2">
                                   <button
                                     type="button"
-                                    aria-label={`Marcar ${ex.name} como concluído`}
-                                    onClick={() =>
-                                      onUpdateChecklists((prev) => ({
-                                        ...prev,
-                                        exercises: { ...prev.exercises, [checkKey]: !prev.exercises[checkKey] },
-                                      }))
-                                    }
-                                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
-                                      done
-                                        ? 'border-emerald-400 bg-emerald-400 text-slate-950'
-                                        : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-emerald-400 hover:text-white'
-                                    }`}
+                                    onClick={() => setActiveExerciseGuide({ exercise: ex, kind: animKind })}
+                                    title="Ampliar guia biomecânico animado"
+                                    className="group relative rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-400/60"
                                   >
-                                    <Check className="h-3.5 w-3.5 stroke-[3]" />
-                                    {done ? 'Feito' : 'Marcar'}
+                                    <ExerciseModelSvg kind={animKind} width={144} height={106} showCaption />
+                                    <span className="pointer-events-none absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-950/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300 opacity-85 transition group-hover:border-emerald-400/70 group-hover:opacity-100">
+                                      <Maximize2 className="h-2.5 w-2.5" /> AMPLIAR
+                                    </span>
                                   </button>
+
+                                  <div className="flex w-full items-center justify-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      aria-label={`Marcar ${ex.name} como concluído`}
+                                      onClick={() =>
+                                        onUpdateChecklists((prev) => ({
+                                          ...prev,
+                                          exercises: { ...prev.exercises, [checkKey]: !prev.exercises[checkKey] },
+                                        }))
+                                      }
+                                      className={`inline-flex flex-1 items-center justify-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition ${
+                                        done
+                                          ? 'border-emerald-400 bg-emerald-400 text-slate-950'
+                                          : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-emerald-400 hover:text-white'
+                                      }`}
+                                    >
+                                      <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                      {done ? 'Feito' : 'Marcar'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setActiveExerciseGuide({ exercise: ex, kind: animKind })}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-sky-200 transition hover:bg-sky-500/20"
+                                    >
+                                      <Eye className="h-3 w-3" /> Guia
+                                    </button>
+                                  </div>
                                 </div>
 
                                 <div className="min-w-0 flex-1">
@@ -982,202 +1012,19 @@ export function PlanDashboard({
             </div>
           ) : null}
 
-          {/* ================= ABA 3: CARDÁPIO A / B ================= */}
+          {/* ================= ABA 3: ESTÚDIO ALIMENTAR MOLDÁVEL ================= */}
           {tab === 'alimentacao' ? (
-            <div key="tab-alimentacao" className="animate-panel-in space-y-6">
-              {swappedNotice ? (
-                <div className="animate-panel-in rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-4 py-2.5 text-xs font-bold text-emerald-200">
-                  ✓ {swappedNotice}
-                </div>
-              ) : null}
-              <div className="surface-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800/90 p-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-extrabold uppercase text-emerald-400">
-                      Cardápio {menuVariant}
-                    </span>
-                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-emerald-200">
-                      {activeMenuKcal} kcal (meta {nutrition.targetKcal})
-                    </span>
-                  </div>
-                  <p className="mt-1 font-mono text-xs tabular-nums text-slate-400">
-                    Prot <strong className="text-white">{activeMenuProt}g</strong> · Carb{' '}
-                    <strong className="text-white">{activeMenuCarb}g</strong> · Gord{' '}
-                    <strong className="text-white">{activeMenuFat}g</strong> · Fibras{' '}
-                    <strong className="text-emerald-300">{activeMenuFiber}g</strong>
-                  </p>
-                </div>
-
-                <div className="inline-flex rounded-xl border border-slate-800 bg-slate-950 p-1">
-                  <button
-                    type="button"
-                    onClick={() => setMenuVariant('A')}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-                      menuVariant === 'A' ? 'bg-emerald-400 text-slate-950' : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <ArrowRightLeft className="h-3.5 w-3.5" /> Cardápio A
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMenuVariant('B')}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-                      menuVariant === 'B' ? 'bg-sky-400 text-slate-950' : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <ArrowRightLeft className="h-3.5 w-3.5" /> Cardápio B
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid gap-4 xl:grid-cols-2">
-                {activeMeals.map((meal) => {
-                  const mKcal = Math.max(1, meal.totalKcal);
-                  const pShare = Math.round(((meal.totalProteinG * 4) / mKcal) * 100);
-                  const cShare = Math.round(((meal.totalCarbsG * 4) / mKcal) * 100);
-                  const fShare = Math.max(0, 100 - pShare - cShare);
-
-                  return (
-                    <article
-                      key={meal.id}
-                      className="surface-card flex flex-col justify-between rounded-3xl border border-slate-800/90 p-5"
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3.5">
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-bold text-sky-300">
-                                {meal.suggestedTime}
-                              </span>
-                              <span className="inline-flex items-center gap-1 font-mono text-[10px] text-sky-400">
-                                <Droplets className="h-3 w-3" /> +{meal.hydrationMl} ml
-                              </span>
-                            </div>
-                            <h3 className="mt-1.5 text-base font-extrabold text-white">{meal.title}</h3>
-                            <p className="text-[11px] text-emerald-300/90">{meal.roleLabel}</p>
-                          </div>
-                          <div className="text-right font-mono text-xs tabular-nums">
-                            <div className="text-base font-extrabold text-white">{meal.totalKcal} kcal</div>
-                            <div className="text-[11px] text-slate-400">
-                              P{meal.totalProteinG} · C{meal.totalCarbsG} · G{meal.totalFatG}
-                            </div>
-                            <div className="text-[10px] text-emerald-400">Fibras {meal.totalFiberG}g</div>
-                          </div>
-                        </div>
-
-                        <div className="mt-3 flex h-1.5 overflow-hidden rounded-full bg-slate-800">
-                          <div style={{ width: `${pShare}%` }} className="bg-emerald-400" />
-                          <div style={{ width: `${cShare}%` }} className="bg-sky-400" />
-                          <div style={{ width: `${fShare}%` }} className="bg-amber-400" />
-                        </div>
-
-                        <ul className="mt-3.5 space-y-2.5">
-                          {meal.items.map((item, idx) => (
-                            <li
-                              key={`${meal.id}_${idx}`}
-                              className="rounded-2xl border border-slate-800/80 bg-slate-950/75 p-3.5"
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <div>
-                                  <div className="text-sm font-bold text-white">
-                                    {item.name} — <span className="font-mono text-emerald-400 tabular-nums">{item.grams}g</span>
-                                  </div>
-                                  <div className="text-[11px] text-slate-400">{item.measureHint}</div>
-                                </div>
-                                <div className="text-right font-mono text-[11px] tabular-nums text-slate-300">
-                                  <div className="font-bold text-white">{item.kcal} kcal</div>
-                                  <div className="text-[10px] text-slate-500">
-                                    P{item.proteinG} C{item.carbsG} G{item.fatG}
-                                  </div>
-                                </div>
-                              </div>
-
-                              {item.alternatives.length > 0 ? (
-                                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-slate-800/70 pt-2">
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-slate-500">
-                                    <RefreshCw className="h-3 w-3" /> Trocar:
-                                  </span>
-                                  {item.alternatives.map((alt) => (
-                                    <button
-                                      key={alt.foodId}
-                                      type="button"
-                                      onClick={() => {
-                                        onSwapFood(meal.id, idx, alt.foodId);
-                                        setSwappedNotice(`Trocado para ${alt.name} (${alt.grams}g) — macros e lista atualizados!`);
-                                        setTimeout(() => setSwappedNotice(null), 2600);
-                                      }}
-                                      className="rounded-lg border border-slate-700/80 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-200 transition hover:border-emerald-400/70 hover:bg-emerald-500/10 hover:text-emerald-200 active:scale-[0.98]"
-                                    >
-                                      {alt.name} <span className="font-mono text-slate-400">({alt.grams}g)</span>
-                                    </button>
-                                  ))}
-                                </div>
-                              ) : null}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div className="mt-3.5 flex items-start gap-2 rounded-xl border border-slate-800/80 bg-slate-950/50 p-3 text-[11px] text-slate-300">
-                        <ChefHat className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                        <span>
-                          <strong className="text-slate-100">Preparo:</strong> {meal.prepTip}
-                        </span>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-
-              <div className="grid gap-6 xl:grid-cols-2">
-                <section className="surface-card rounded-3xl border border-slate-800/90 p-5">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-extrabold uppercase tracking-wide text-white">
-                      Cronograma de Hidratação ({physiology.hydrationLiters.toFixed(1).replace('.', ',')} L/dia)
-                    </h3>
-                    <Droplets className="h-4 w-4 text-sky-400" />
-                  </div>
-                  <div className="mt-3.5 space-y-2">
-                    {nutrition.hydrationSchedule.map((h) => (
-                      <div
-                        key={h.time}
-                        className="flex items-center justify-between rounded-xl border border-slate-800/80 bg-slate-950/70 px-3.5 py-2.5 text-xs"
-                      >
-                        <div>
-                          <span className="font-bold text-white">{h.time}</span>
-                          <span className="ml-2 text-slate-400">· {h.cue}</span>
-                        </div>
-                        <span className="font-mono font-extrabold tabular-nums text-sky-300">{h.ml} ml</span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="surface-card rounded-3xl border border-slate-800/90 p-5">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-extrabold uppercase tracking-wide text-white">
-                      Suplementação Opcional (Grau A)
-                    </h3>
-                    <Pill className="h-4 w-4 text-emerald-400" />
-                  </div>
-                  <div className="mt-3.5 space-y-2.5">
-                    {nutrition.supplements.map((sup) => (
-                      <div key={sup.name} className="rounded-xl border border-slate-800/80 bg-slate-950/70 p-3.5 text-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <strong className="text-white">{sup.name}</strong>
-                          <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
-                            {sup.dose}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-slate-300">{sup.evidence}</p>
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          {sup.timing} · {sup.caution}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </div>
+            <div key="tab-alimentacao" className="animate-panel-in">
+              <NutritionStudio
+                nutrition={nutrition}
+                physiology={physiology}
+                onSwapFood={onSwapFood}
+                onUpdateGrams={onUpdateFoodGrams}
+                onAddFood={onAddFood}
+                onRemoveFood={onRemoveFood}
+                onRebalance={onRebalanceMenu}
+                onResetMenu={onResetMenu}
+              />
             </div>
           ) : null}
 
@@ -1306,6 +1153,99 @@ export function PlanDashboard({
           })}
         </div>
       </nav>
+
+      {/* MODAL CINEMA: GUIA BIOMECÂNICO ANIMADO DO EXERCÍCIO */}
+      <NativeDialog
+        open={activeExerciseGuide !== null}
+        onClose={() => setActiveExerciseGuide(null)}
+        title={activeExerciseGuide ? `${activeExerciseGuide.exercise.code} · ${activeExerciseGuide.exercise.name}` : 'Guia Animado'}
+        subtitle={
+          activeExerciseGuide
+            ? `${EXERCISE_GUIDES[activeExerciseGuide.kind].label} — ${EXERCISE_GUIDES[activeExerciseGuide.kind].muscle}`
+            : undefined
+        }
+      >
+        {activeExerciseGuide ? (
+          <div className="space-y-4 text-xs">
+            <div className="flex flex-col items-center gap-4 rounded-2xl border border-slate-800 bg-slate-950/90 p-4 sm:flex-row">
+              <ExerciseModelSvg kind={activeExerciseGuide.kind} width={280} height={208} showCaption />
+              <div className="flex-1 space-y-2.5">
+                <div className="flex flex-wrap gap-1.5 font-mono text-[11px] tabular-nums">
+                  <span className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-bold text-emerald-300">
+                    {activeExerciseGuide.exercise.sets} × {activeExerciseGuide.exercise.reps}
+                  </span>
+                  <span className="rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-sky-200">
+                    Descanso: {activeExerciseGuide.exercise.rest}
+                  </span>
+                  <span className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300">
+                    Cadência: {activeExerciseGuide.exercise.tempo}
+                  </span>
+                  <span className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-amber-200">
+                    {activeExerciseGuide.exercise.rpe}
+                  </span>
+                </div>
+                <p className="leading-relaxed text-slate-300">
+                  <strong className="text-white">Dica da prescrição:</strong> {activeExerciseGuide.exercise.cue}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ex = activeExerciseGuide.exercise;
+                    setQuickRest({
+                      seconds: parseRestSeconds(ex.rest),
+                      exerciseName: `${ex.code} · ${ex.name}`,
+                      triggerId: Date.now(),
+                    });
+                    setActiveExerciseGuide(null);
+                    setTab('timer');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-300"
+                >
+                  <Timer className="h-3.5 w-3.5" /> Iniciar Descanso ({activeExerciseGuide.exercise.rest})
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-3">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                  1 · Posição Inicial
+                </div>
+                <p className="mt-1.5 leading-relaxed text-slate-300">
+                  {EXERCISE_GUIDES[activeExerciseGuide.kind].setup}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                  2 · Execução Correta
+                </div>
+                <p className="mt-1.5 leading-relaxed text-slate-300">
+                  {EXERCISE_GUIDES[activeExerciseGuide.kind].execution}
+                </p>
+              </div>
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-3">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-rose-300">
+                  3 · Erro Comum a Evitar
+                </div>
+                <p className="mt-1.5 leading-relaxed text-slate-300">
+                  {EXERCISE_GUIDES[activeExerciseGuide.kind].avoid}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3 sm:grid-cols-2">
+              <div>
+                <div className="font-mono text-[10px] font-bold uppercase text-sky-400">Substituto Equivalente</div>
+                <p className="mt-1 text-slate-300">{activeExerciseGuide.exercise.substitute}</p>
+              </div>
+              <div>
+                <div className="font-mono text-[10px] font-bold uppercase text-emerald-400">Progressão Semanal</div>
+                <p className="mt-1 text-slate-300">{activeExerciseGuide.exercise.progressionHint}</p>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </NativeDialog>
 
       {/* VERSÃO IMPRESSÃO NATIVA A4 */}
       <PrintableDossier plan={plan} />

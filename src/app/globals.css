@@ -264,43 +264,139 @@ summary {
   }
 }
 
+@keyframes bioRowPull {
+  0%,
+  100% {
+    transform: translate(0px, 0px);
+  }
+  48%,
+  56% {
+    transform: translate(-11px, -7px);
+  }
+}
+
+@keyframes bioBenchPress {
+  0%,
+  100% {
+    transform: translateY(14px);
+  }
+  48%,
+  56% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes bioRdlHinge {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  48%,
+  56% {
+    transform: rotate(52deg);
+  }
+}
+
+@keyframes bioLungeDrop {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  48%,
+  56% {
+    transform: translateY(14px);
+  }
+}
+
+@keyframes bioCalfRaise {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  45%,
+  60% {
+    transform: translateY(-11px);
+  }
+}
+
+@keyframes bioSprintLean {
+  0%,
+  100% {
+    transform: translateX(-6px) translateY(0px);
+  }
+  50% {
+    transform: translateX(8px) translateY(-4px);
+  }
+}
+
+@keyframes bioWaveSlide {
+  0% {
+    transform: translateX(0px);
+  }
+  100% {
+    transform: translateX(-24px);
+  }
+}
+
 .bio-pullup {
-  animation: bioPullup 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: bioPullup 2.3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.bio-row-pull {
+  animation: bioRowPull 2.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.bio-bench-press {
+  animation: bioBenchPress 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.bio-rdl-hinge {
+  transform-origin: 64px 56px;
+  animation: bioRdlHinge 2.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.bio-lunge-drop {
+  animation: bioLungeDrop 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.bio-calf-raise {
+  animation: bioCalfRaise 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.bio-sprint-lean {
+  animation: bioSprintLean 0.72s ease-in-out infinite;
+}
+.bio-wave-slide {
+  animation: bioWaveSlide 1.5s linear infinite;
 }
 .bio-squat {
-  transform-origin: 50px 84px;
+  transform-origin: 70px 88px;
   animation: bioSquat 2.3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 .bio-pushup {
-  transform-origin: 78px 72px;
+  transform-origin: 108px 76px;
   animation: bioPushup 2.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 .bio-situp-torso {
-  transform-origin: 48px 68px;
-  animation: bioSitupTorso 2.0s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  transform-origin: 64px 72px;
+  animation: bioSitupTorso 2.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 .bio-run-bob {
   animation: bioRunBob 0.42s ease-in-out infinite;
 }
 .bio-run-leg-a {
-  transform-origin: 50px 54px;
+  transform-origin: 70px 54px;
   animation: bioRunLegA 0.84s ease-in-out infinite;
 }
 .bio-run-leg-b {
-  transform-origin: 50px 54px;
+  transform-origin: 70px 54px;
   animation: bioRunLegB 0.84s ease-in-out infinite;
 }
 .bio-jump-arc {
-  transform-origin: 50px 76px;
+  transform-origin: 70px 80px;
   animation: bioJumpArc 2.4s cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
 .bio-swim-arm {
-  transform-origin: 56px 46px;
-  animation: bioSwimArm 1.4s linear infinite;
+  transform-origin: 76px 46px;
+  animation: bioSwimArm 1.35s linear infinite;
 }
 .bio-plank-pulse {
-  transform-origin: 50px 52px;
-  animation: bioPlankBreathe 2.4s ease-in-out infinite;
+  transform-origin: 70px 56px;
+  animation: bioPlankBreathe 2.3s ease-in-out infinite;
 }
 
 /* Modern Web Guidance: dialog + light-dismiss-a-dialog */

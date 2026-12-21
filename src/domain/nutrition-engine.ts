@@ -524,3 +524,147 @@ export function swapMealItem(
     shoppingList: buildShoppingList(updatedMeals),
   };
 }
+
+function finalizeNutritionMutation(
+  plan: NutritionPlan,
+  updatedMeals: PlannedMeal[],
+  updatedAlternate: PlannedMeal[]
+): NutritionPlan {
+  return {
+    ...plan,
+    meals: updatedMeals,
+    alternateMeals: updatedAlternate,
+    actualKcal: updatedMeals.reduce((s, m) => s + m.totalKcal, 0),
+    actualProteinG: Number(updatedMeals.reduce((s, m) => s + m.totalProteinG, 0).toFixed(1)),
+    actualCarbsG: Number(updatedMeals.reduce((s, m) => s + m.totalCarbsG, 0).toFixed(1)),
+    actualFatG: Number(updatedMeals.reduce((s, m) => s + m.totalFatG, 0).toFixed(1)),
+    actualFiberG: Number(updatedMeals.reduce((s, m) => s + m.totalFiberG, 0).toFixed(1)),
+    shoppingList: buildShoppingList(updatedMeals),
+  };
+}
+
+/** Ajusta a gramagem exata de um alimento em qualquer refeição (Cardápio A ou B) */
+export function updateMealItemGrams(
+  plan: NutritionPlan,
+  mealId: string,
+  itemIndex: number,
+  nextGrams: number
+): NutritionPlan {
+  const allowedFoods = FOODS_TACO_DB.filter((f) => isFoodAllowed(f, plan.activeRestrictions));
+  const safeG = Math.max(5, Math.min(600, roundTo5(nextGrams)));
+
+  const updateList = (list: PlannedMeal[]) =>
+    list.map((meal) => {
+      if (meal.id !== mealId) return meal;
+      const target = meal.items[itemIndex];
+      if (!target) return meal;
+      const food = allowedFoods.find((f) => f.id === target.foodId);
+      if (!food) return meal;
+
+      const m = computeMacrosForPortion(food, safeG);
+      const nextItems = meal.items.map((it, idx) =>
+        idx === itemIndex
+          ? {
+              ...it,
+              grams: safeG,
+              kcal: m.kcal,
+              proteinG: m.proteinG,
+              carbsG: m.carbsG,
+              fatG: m.fatG,
+              fiberG: m.fiberG,
+            }
+          : it
+      );
+      return { ...meal, items: nextItems, ...sumMeal(nextItems) };
+    });
+
+  return finalizeNutritionMutation(plan, updateList(plan.meals), updateList(plan.alternateMeals));
+}
+
+/** Adiciona um alimento seguro (validado contra restrições) a uma refeição */
+export function addMealItem(
+  plan: NutritionPlan,
+  mealId: string,
+  foodId: string,
+  customGrams?: number
+): NutritionPlan {
+  const allowedFoods = FOODS_TACO_DB.filter((f) => isFoodAllowed(f, plan.activeRestrictions));
+  const food = allowedFoods.find((f) => f.id === foodId);
+  if (!food) return plan; // Bloqueio rígido contra alérgenos!
+
+  const updateList = (list: PlannedMeal[]) =>
+    list.map((meal) => {
+      if (meal.id !== mealId) return meal;
+      const candidates = findCandidates(allowedFoods, meal.slot, food.category);
+      const portion = buildPortionWithAlternatives(food, customGrams ?? food.defaultPortionG, candidates);
+      const nextItems = [...meal.items, portion];
+      return {
+        ...meal,
+        items: nextItems,
+        prepTip: buildSafePrepTip(meal.slot, nextItems),
+        ...sumMeal(nextItems),
+      };
+    });
+
+  return finalizeNutritionMutation(plan, updateList(plan.meals), updateList(plan.alternateMeals));
+}
+
+/** Remove um item de uma refeição (mantendo pelo menos 1 item para não esvaziar completamente) */
+export function removeMealItem(
+  plan: NutritionPlan,
+  mealId: string,
+  itemIndex: number
+): NutritionPlan {
+  const updateList = (list: PlannedMeal[]) =>
+    list.map((meal) => {
+      if (meal.id !== mealId || meal.items.length <= 1) return meal;
+      const nextItems = meal.items.filter((_, idx) => idx !== itemIndex);
+      return {
+        ...meal,
+        items: nextItems,
+        prepTip: buildSafePrepTip(meal.slot, nextItems),
+        ...sumMeal(nextItems),
+      };
+    });
+
+  return finalizeNutritionMutation(plan, updateList(plan.meals), updateList(plan.alternateMeals));
+}
+
+/** Rebalanceia proporcionalmente as porções do cardápio ativo para cravar a meta calórica */
+export function rebalanceMenuToTarget(plan: NutritionPlan, variant: 'A' | 'B'): NutritionPlan {
+  const allowedFoods = FOODS_TACO_DB.filter((f) => isFoodAllowed(f, plan.activeRestrictions));
+  const targetList = variant === 'A' ? plan.meals : plan.alternateMeals;
+  const currentTotal = targetList.reduce((s, m) => s + m.totalKcal, 0);
+  if (currentTotal <= 0) return plan;
+
+  const ratio = Math.max(0.65, Math.min(1.5, plan.targetKcal / currentTotal));
+  const scaled = targetList.map((meal) => {
+    const nextItems = meal.items.map((it) => {
+      const food = allowedFoods.find((f) => f.id === it.foodId);
+      if (!food || it.category === 'vegetal') return it;
+      const scaledG = clampPortion(food, it.grams * ratio);
+      const m = computeMacrosForPortion(food, scaledG);
+      return {
+        ...it,
+        grams: scaledG,
+        kcal: m.kcal,
+        proteinG: m.proteinG,
+        carbsG: m.carbsG,
+        fatG: m.fatG,
+        fiberG: m.fiberG,
+      };
+    });
+    return { ...meal, items: nextItems, ...sumMeal(nextItems) };
+  });
+
+  return finalizeNutritionMutation(
+    plan,
+    variant === 'A' ? scaled : plan.meals,
+    variant === 'B' ? scaled : plan.alternateMeals
+  );
+}
+
+/** Retorna todo o catálogo seguro para busca/adição no estúdio de cardápio */
+export function getAllowedFoodsCatalog(restrictions: readonly DietaryRestriction[]): FoodItem[] {
+  return FOODS_TACO_DB.filter((f) => isFoodAllowed(f, restrictions));
+}

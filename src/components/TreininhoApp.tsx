@@ -11,7 +11,13 @@ import {
   Trash2,
   UserCheck,
 } from 'lucide-react';
-import { swapMealItem } from '@/domain/nutrition-engine';
+import {
+  addMealItem,
+  rebalanceMenuToTarget,
+  removeMealItem,
+  swapMealItem,
+  updateMealItemGrams,
+} from '@/domain/nutrition-engine';
 import { DEFAULT_USER_PROFILE, generateCompletePlan } from '@/domain/plan-generator';
 import type { GeneratedPlan, UserProfile } from '@/domain/types';
 import {
@@ -85,6 +91,41 @@ export function TreininhoApp() {
     setPlan((prev) => ({
       ...prev,
       nutrition: swapMealItem(prev.nutrition, mealId, itemIndex, newFoodId),
+    }));
+  };
+
+  const handleUpdateFoodGrams = (mealId: string, itemIndex: number, grams: number) => {
+    setPlan((prev) => ({
+      ...prev,
+      nutrition: updateMealItemGrams(prev.nutrition, mealId, itemIndex, grams),
+    }));
+  };
+
+  const handleAddFood = (mealId: string, foodId: string) => {
+    setPlan((prev) => ({
+      ...prev,
+      nutrition: addMealItem(prev.nutrition, mealId, foodId),
+    }));
+  };
+
+  const handleRemoveFood = (mealId: string, itemIndex: number) => {
+    setPlan((prev) => ({
+      ...prev,
+      nutrition: removeMealItem(prev.nutrition, mealId, itemIndex),
+    }));
+  };
+
+  const handleRebalanceMenu = (variant: 'A' | 'B') => {
+    setPlan((prev) => ({
+      ...prev,
+      nutrition: rebalanceMenuToTarget(prev.nutrition, variant),
+    }));
+  };
+
+  const handleResetMenu = () => {
+    setPlan((prev) => ({
+      ...prev,
+      nutrition: generateCompletePlan(profile).nutrition,
     }));
   };
 
@@ -249,6 +290,11 @@ export function TreininhoApp() {
             onSyncLogToProfile={handleSyncLogToProfile}
             onEditProfile={() => setView('wizard')}
             onSwapFood={handleSwapFood}
+            onUpdateFoodGrams={handleUpdateFoodGrams}
+            onAddFood={handleAddFood}
+            onRemoveFood={handleRemoveFood}
+            onRebalanceMenu={handleRebalanceMenu}
+            onResetMenu={handleResetMenu}
           />
         )}
       </main>

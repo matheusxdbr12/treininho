@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { FOODS_TACO_DB, isFoodAllowed } from '@/data/foods-taco';
-import { generateNutritionPlan, swapMealItem } from '@/domain/nutrition-engine';
+import {
+  addMealItem,
+  generateNutritionPlan,
+  rebalanceMenuToTarget,
+  removeMealItem,
+  swapMealItem,
+  updateMealItemGrams,
+} from '@/domain/nutrition-engine';
 import {
   calculateBmi,
   calculateBmrMifflin,
@@ -191,6 +198,35 @@ describe('Treininho Core — Nutrição & Segurança Zero-Alérgeno', () => {
     // Tentativa de injetar item proibido (tilápia quando 'peixe' está restrito) é bloqueada
     const blocked = swapMealItem(swapped, almoco.id, 0, 'tilapia_grelhada');
     expect(blocked.meals.find((m) => m.id === almoco.id)!.items[0].foodId).toBe(firstAlt.foodId);
+  });
+
+  it('permite ajustar gramas, adicionar/remover alimentos seguros, rebalancear e bloqueia adição alergênica', () => {
+    const profile: UserProfile = {
+      ...DEFAULT_USER_PROFILE,
+      restrictions: ['lactose', 'peixe'],
+    };
+    const phys = computePhysiology(profile);
+    const base = generateNutritionPlan(profile, phys);
+    const almoco = base.meals.find((m) => m.slot === 'almoco')!;
+
+    // 1. Ajuste de gramas recalcula kcal e macros
+    const grown = updateMealItemGrams(base, almoco.id, 0, 200);
+    expect(grown.meals.find((m) => m.id === almoco.id)!.items[0].grams).toBe(200);
+
+    // 2. Adicionar alimento permitido funciona
+    const added = addMealItem(grown, almoco.id, 'abacaxi_perola', 120);
+    expect(added.meals.find((m) => m.id === almoco.id)!.items.some((i) => i.foodId === 'abacaxi_perola')).toBe(true);
+
+    // 3. Tentar adicionar alimento com restrição ativa (queijo com lactose ou salmão) é bloqueado!
+    const blockedAdd = addMealItem(added, almoco.id, 'salmao_grelhado', 120);
+    expect(blockedAdd.meals.find((m) => m.id === almoco.id)!.items.some((i) => i.foodId === 'salmao_grelhado')).toBe(
+      false
+    );
+
+    // 4. Remover item funciona e rebalancear aproxima da meta
+    const removed = removeMealItem(blockedAdd, almoco.id, blockedAdd.meals.find((m) => m.id === almoco.id)!.items.length - 1);
+    const rebalanced = rebalanceMenuToTarget(removed, 'A');
+    expect(Math.abs(rebalanced.actualKcal - rebalanced.targetKcal)).toBeLessThan(350);
   });
 });
 
