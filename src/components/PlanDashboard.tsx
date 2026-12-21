@@ -354,16 +354,15 @@ export function PlanDashboard({
 
         {/* ================= CONTEÚDO PRINCIPAL ================= */}
         <div className="min-w-0 space-y-6">
-          {/* HERO COMPACTO / CINEMATOGRÁFICO COM PULSO ECG + MODELO ANIMADO */}
+          {/* HERO COMPACTO / CINEMATOGRÁFICO COM PULSO ECG NO FUNDO + MODELO ANIMADO */}
           <SpotlightCard
             elevated
+            backdrop={<HeroPulseBackdrop mode={profile.mode} />}
             glowColor={profile.mode === 'taf' ? 'rgba(251, 191, 36, 0.16)' : 'rgba(16, 185, 129, 0.16)'}
             className="bg-tactical-grid p-5 sm:p-7"
           >
-            <HeroPulseBackdrop mode={profile.mode} />
-
-            <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-              <div className="space-y-2.5">
+            <div className="relative flex flex-col justify-between gap-5 md:flex-row md:items-center">
+              <div className="min-w-0 flex-1 space-y-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider ${
@@ -428,7 +427,7 @@ export function PlanDashboard({
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-white/10 bg-slate-950/75 p-3.5 backdrop-blur-md">
+              <div className="flex w-fit shrink-0 items-center gap-4 self-start rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 backdrop-blur-md md:self-center">
                 <ExerciseModelSvg
                   kind={
                     profile.mode === 'taf'
@@ -439,7 +438,8 @@ export function PlanDashboard({
                           ? 'squat'
                           : 'pushup'
                   }
-                  size={96}
+                  width={136}
+                  height={90}
                   showCaption
                 />
                 {tafAssessment ? (
@@ -448,7 +448,7 @@ export function PlanDashboard({
                     label={`${tafAssessment.overallReadinessPct}%`}
                     sublabel={`Prontidão ${tafAssessment.exam.shortName}`}
                     status={tafAssessment.overallStatus}
-                    size={114}
+                    size={106}
                   />
                 ) : (
                   <ReadinessRing
@@ -456,7 +456,7 @@ export function PlanDashboard({
                     label={`${profile.daysPerWeek}x`}
                     sublabel="Ritmo Semanal"
                     status="saude"
-                    size={114}
+                    size={106}
                   />
                 )}
               </div>
@@ -472,6 +472,32 @@ export function PlanDashboard({
               </div>
             ) : null}
           </SpotlightCard>
+
+          {/* BARRA HORIZONTAL DE ABAS PARA TABLETS / NOTEBOOKS COM ZOOM (ABA-TOP < lg) */}
+          <nav
+            aria-label="Navegação rápida entre seções"
+            className="surface-card flex items-center gap-1.5 overflow-x-auto rounded-2xl p-1.5 lg:hidden"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                    active
+                      ? 'bg-emerald-400 text-slate-950 shadow-sm'
+                      : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{item.short}</span>
+                </button>
+              );
+            })}
+          </nav>
 
           {/* PRÉVIA A4 */}
           {showDossierPreview ? (
@@ -762,7 +788,7 @@ export function PlanDashboard({
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
                   {workout.weeklySchedule.map((slot) => {
                     const isWorkout = slot.type === 'treino' && typeof slot.workoutIndex === 'number';
                     const isSelected = isWorkout && selectedWorkoutIdx === slot.workoutIndex;

@@ -28,8 +28,11 @@ export function ReadinessRing({ pct, label, sublabel, status, size = 128 }: Read
   const gradId = `ring-grad-${status}-${size}`;
 
   return (
-    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+    <div
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ position: 'relative', width: size, height: size }}
+    >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)' }}>
         <defs>
           <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor={palette.start} />
@@ -57,9 +60,14 @@ export function ReadinessRing({ pct, label, sublabel, status, size = 128 }: Read
           className="transition-all duration-500 ease-out"
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className={`text-2xl font-extrabold tracking-tight tabular-nums ${palette.text}`}>{label}</span>
-        <span className="mt-0.5 max-w-[80%] text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+      <div
+        className="absolute inset-0 flex flex-col items-center justify-center text-center"
+        style={{ position: 'absolute', inset: 0 }}
+      >
+        <span className={`text-2xl font-extrabold leading-none tracking-tight tabular-nums ${palette.text}`}>
+          {label}
+        </span>
+        <span className="mt-1 max-w-[78%] text-[9px] font-semibold leading-tight uppercase tracking-wider text-slate-400">
           {sublabel}
         </span>
       </div>
@@ -85,8 +93,11 @@ export function MacroDonut({ kcal, proteinPct, carbsPct, fatPct, size = 112 }: M
   const fLen = (fatPct / 100) * circ;
 
   return (
-    <div className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+    <div
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ position: 'relative', width: size, height: size }}
+    >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)' }}>
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -126,7 +137,10 @@ export function MacroDonut({ kcal, proteinPct, carbsPct, fatPct, size = 112 }: M
           strokeDashoffset={-(pLen + cLen)}
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+      <div
+        className="absolute inset-0 flex flex-col items-center justify-center text-center"
+        style={{ position: 'absolute', inset: 0 }}
+      >
         <span className="text-lg font-extrabold leading-none tabular-nums text-white">{kcal}</span>
         <span className="mt-1 font-mono text-[9px] uppercase tracking-wider text-slate-400">kcal/dia</span>
       </div>

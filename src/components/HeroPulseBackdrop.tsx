@@ -2,24 +2,56 @@
 
 /**
  * Cena Cinética de Fundo no Hero:
- * - Linha de pulso ECG contínua em SVG (GPU stroke-dashoffset)
+ * - Linha de pulso ECG sutil na base do card (posicionamento absoluto blindado)
  * - Orbes luminosos suaves adaptados ao modo TAF (âmbar/esmeralda) ou Saúde (esmeralda/ciano)
  */
 export function HeroPulseBackdrop({ mode }: { mode: 'taf' | 'saude' }) {
   const strokeColor = mode === 'taf' ? '#fbbf24' : '#34d399';
-  const auraPrimary = mode === 'taf' ? 'bg-amber-500/18' : 'bg-emerald-500/18';
-  const auraSecondary = mode === 'taf' ? 'bg-emerald-500/12' : 'bg-sky-500/15';
+  const auraPrimary = mode === 'taf' ? 'rgba(245, 158, 11, 0.16)' : 'rgba(16, 185, 129, 0.16)';
+  const auraSecondary = mode === 'taf' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(56, 189, 248, 0.14)';
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
-      <div className={`animate-aura-float absolute -right-16 -top-20 h-72 w-72 rounded-full blur-3xl ${auraPrimary}`} />
-      <div className={`animate-aura-float absolute -bottom-24 left-1/3 h-64 w-64 rounded-full blur-3xl ${auraSecondary}`} />
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
+      style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}
+    >
+      <div
+        className="animate-aura-float rounded-full blur-3xl"
+        style={{
+          position: 'absolute',
+          right: -64,
+          top: -80,
+          width: 260,
+          height: 260,
+          background: auraPrimary,
+        }}
+      />
+      <div
+        className="animate-aura-float rounded-full blur-3xl"
+        style={{
+          position: 'absolute',
+          bottom: -90,
+          left: '32%',
+          width: 240,
+          height: 240,
+          background: auraSecondary,
+        }}
+      />
 
-      {/* Traçado ECG sutil na base do Hero */}
+      {/* Traçado ECG discreto ancorado na base do Hero */}
       <svg
         viewBox="0 0 600 80"
         preserveAspectRatio="none"
-        className="absolute inset-x-0 bottom-0 h-16 w-full opacity-30"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          width: '100%',
+          height: 54,
+          opacity: 0.24,
+        }}
       >
         <defs>
           <linearGradient id="ecgFade" x1="0%" y1="0%" x2="100%" y2="0%">

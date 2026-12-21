@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../";
 
 @theme inline {
   --font-sans: var(--font-sans-display), ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -33,72 +34,85 @@
   }
 }
 
-html,
-body {
-  background-color: var(--bg-canvas);
-  color: #f8fafc;
-  min-height: 100%;
-  -webkit-font-smoothing: antialiased;
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: #f8fafc;
+    min-height: 100%;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled),
+  [role="radio"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
 }
 
-button:not(:disabled),
-[role="radio"]:not([aria-disabled="true"]),
-summary {
-  cursor: pointer;
-}
+@layer components {
+  /* ==================== ATMOSFERA SPATIAL KINETIC OBSIDIAN ==================== */
+  .bg-kinetic-mesh {
+    background-color: #050810;
+    background-image:
+      radial-gradient(ellipse 65% 42% at 10% -5%, rgba(16, 185, 129, 0.16), transparent 65%),
+      radial-gradient(ellipse 55% 38% at 90% 0%, rgba(56, 189, 248, 0.13), transparent 62%),
+      radial-gradient(ellipse 45% 35% at 50% 100%, rgba(245, 158, 11, 0.07), transparent 60%);
+  }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
+  .bg-tactical-grid {
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
 
-/* ==================== ATMOSFERA SPATIAL KINETIC OBSIDIAN ==================== */
-.bg-kinetic-mesh {
-  background-color: #050810;
-  background-image:
-    radial-gradient(ellipse 65% 42% at 10% -5%, rgba(16, 185, 129, 0.16), transparent 65%),
-    radial-gradient(ellipse 55% 38% at 90% 0%, rgba(56, 189, 248, 0.13), transparent 62%),
-    radial-gradient(ellipse 45% 35% at 50% 100%, rgba(245, 158, 11, 0.07), transparent 60%);
-}
+  /* Óptica de Vidro + Tripla Sombra Antigravitacional */
+  .surface-card {
+    background:
+      linear-gradient(180deg, rgba(17, 25, 42, 0.88) 0%, rgba(10, 15, 28, 0.94) 100%) padding-box,
+      linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 100%) border-box;
+    border: 1px solid transparent;
+    backdrop-filter: blur(16px);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
+      0 2px 6px rgba(0, 0, 0, 0.25),
+      0 14px 30px -10px rgba(0, 0, 0, 0.55),
+      0 28px 54px -20px rgba(0, 0, 0, 0.72);
+  }
 
-.bg-tactical-grid {
-  background-image:
-    linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
+  .surface-elevated {
+    background:
+      linear-gradient(165deg, rgba(21, 32, 54, 0.92) 0%, rgba(9, 14, 26, 0.96) 100%) padding-box,
+      linear-gradient(165deg, rgba(52, 211, 153, 0.24) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(56, 189, 248, 0.15) 100%) border-box;
+    border: 1px solid transparent;
+    backdrop-filter: blur(20px);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.13),
+      0 4px 12px rgba(0, 0, 0, 0.3),
+      0 24px 56px -18px rgba(0, 0, 0, 0.85);
+  }
 
-/* Óptica de Vidro + Tripla Sombra Antigravitacional */
-.surface-card {
-  background:
-    linear-gradient(180deg, rgba(17, 25, 42, 0.88) 0%, rgba(10, 15, 28, 0.94) 100%) padding-box,
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 100%) border-box;
-  border: 1px solid transparent;
-  backdrop-filter: blur(16px);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
-    0 2px 6px rgba(0, 0, 0, 0.25),
-    0 14px 30px -10px rgba(0, 0, 0, 0.55),
-    0 28px 54px -20px rgba(0, 0, 0, 0.72);
-}
+  .antigravity-hover {
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.28s ease;
+  }
 
-.surface-elevated {
-  background:
-    linear-gradient(165deg, rgba(21, 32, 54, 0.92) 0%, rgba(9, 14, 26, 0.96) 100%) padding-box,
-    linear-gradient(165deg, rgba(52, 211, 153, 0.24) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(56, 189, 248, 0.15) 100%) border-box;
-  border: 1px solid transparent;
-  backdrop-filter: blur(20px);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.13),
-    0 4px 12px rgba(0, 0, 0, 0.3),
-    0 24px 56px -18px rgba(0, 0, 0, 0.85);
-}
+  .antigravity-hover:hover {
+    transform: translateY(-3px);
+  }
 
-.antigravity-hover {
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.28s ease;
-}
+  .animate-panel-in {
+    animation: enterFadeSlide 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
 
-.antigravity-hover:hover {
-  transform: translateY(-3px);
+  .animate-ecg-trace {
+    stroke-dasharray: 480;
+    animation: ecgTrace 3.2s linear infinite;
+  }
+
+  .animate-aura-float {
+    animation: auraFloat 7s ease-in-out infinite;
+  }
 }
 
 /* ==================== ANIMAÇÕES DE INTERFACE (GPU-ONLY) ==================== */
@@ -111,10 +125,6 @@ summary {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-.animate-panel-in {
-  animation: enterFadeSlide 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes ecgTrace {
@@ -131,11 +141,6 @@ summary {
   }
 }
 
-.animate-ecg-trace {
-  stroke-dasharray: 480;
-  animation: ecgTrace 3.2s linear infinite;
-}
-
 @keyframes auraFloat {
   0%,
   100% {
@@ -148,16 +153,12 @@ summary {
   }
 }
 
-.animate-aura-float {
-  animation: auraFloat 7s ease-in-out infinite;
-}
-
 /* Modern Web Guidance: dialog + light-dismiss-a-dialog */
 dialog:modal {
   overscroll-behavior: contain;
   margin: auto;
-  max-width: min(92vw, 36rem);
-  max-height: 88vh;
+  max-width: min(92vw, 38rem);
+  max-height: 90vh;
   background: transparent;
   border: none;
   padding: 0;
